@@ -1,0 +1,281 @@
+# 衣序 YIXU · AI 穿搭库交接文档
+
+更新：2026-12-07
+仓库：https://github.com/yuanrenyi0625-bit/-.git
+
+## 0. 一句话现状
+
+五个页面的前端、衣橱管理、天气、单品识别、风格识别已经能跑；今日推荐和 AI 试衣仍是 Mock。课程展示时可以直接打开 `http://YUANYI.local:8000/`，但要在讲解时说清楚哪些是真实模型、哪些是示例流程。
+
+## 1. Mock 是什么（先看这一节）
+
+**Mock 就是“假后端”或“模拟接口”。** 它不是一个 AI 模型，也不会真的分析图片、搭配衣服或生成试衣图；它收到请求后，直接返回提前写死的示例数据。目的是让前端在没有密钥、没有网络、模型限流的时候，仍然能把页面流程跑通。
+
+可以把它想成餐厅的**样品菜**：真正的厨师（模型）还没上班，服务员先端一盘固定的样品，让你确认盘子怎么摆、菜怎么上。样品看起来像真的，但不能吃，也不能当成厨师的作品。
+
+### 1.1 本项目的 Mock 具体假在哪里
+
+| 接口 | Mock 行为 | 真实行为 |
+|---|---|---|
+| `POST /api/recommend` | 不分析衣橱，直接把候选里的前 3 套套上固定标题和“Mock 搭配理由” | 把候选、天气、场景发给文本模型，让模型排序并写理由（尚未接） |
+| `POST /api/tryon` | 返回 `mock-...` 任务号，等 4 秒后返回固定 SVG `/media/mock-tryon.svg` | 调百炼 `aitryon-plus` 生成真人上身图（尚未接） |
+| `POST /api/vision` | 只有**没配** `ZHIPU_API_KEY` 时才走 Mock：固定返回“浅蓝牛津纺衬衫 / 上装 / 雾蓝 / #9eb3c4 / 2 / campus” | 已接智谱视觉模型：`glm-4.6v-flash`，繁忙自动降级 `glm-4v-flash` |
+
+另外两类“示例数据”不是接口 Mock，但演示时也要知道：
+
+- **示例天气**：Open-Meteo 请求失败时，前端用 `sampleWeather()` 回退，页面会标“示例天气”。
+- **示例衣物 / 示例搭配**：前端内置 `seedItems`、`demoFit`，第一次打开衣橱就有衣服可点；这些是演示数据，不是用户上传的真实衣橱。
+
+### 1.2 怎么一眼判断当前是不是 Mock
+
+1. 打开 `http://127.0.0.1:8000/api/health`，当前正常应返回：
+
+```json
+{
+  "ai": true,
+  "mock": true,
+  "mockServices": ["recommend", "tryon"],
+  "provider": "zhipu+mock",
+  "vision": "live"
+}
+```
+
+- `vision: "live"`：识别是真实模型。
+- `mock: true`：还有 Mock 服务，但只看这一项会误以为“全是假的”；要看 `mockServices`，当前只有推荐和试衣是 Mock。
+
+2. 页面右上角：
+   - `联机演示 · 示例`：连上了后端，但还有 Mock 服务（当前就是这个）。
+   - `联机演示`：全部真实（目前不会出现）。
+   - `本地演示`：没连上后端，走纯前端离线数据。
+
+3. 衣物识别弹窗：
+   - “将照片发送给智谱视觉模型……”：真实识别。
+   - “未配置识别 Key，将返回本地示例标签”：Mock 识别。
+
+4. 试衣面板：
+   - “Mock 模式用示例结果演示换装流程，不会上传真实照片”：当前就是 Mock 试衣。
+   - 真实接入后会改成“会将这三张图片发送给试衣服务”。
+
+5. 推荐卡片右上角的 `AI 推荐 · 示例`：当前推荐是 Mock。
+
+### 1.3 为什么保留 Mock
+
+- **演示保险**：模型限流、断网、没带密钥时，页面不至于开天窗。
+- **前端先行**：做页面的人不用等后端和密钥，就能把上传、保存、推荐、试衣的交互全部调通。
+- **成本可控**：试衣按张计费，彩排时不应反复烧真实额度。
+
+### 1.4 什么时候应该去掉 Mock
+
+真实推荐和真实试衣都接完并稳定后，删除 `server/server.mjs` 里对应的 Mock 分支，或者把它们改成“真实失败后的降级”，同时把页面上的“示例”标签去掉。**只要还有 Mock，就必须在界面和讲解里标出来，不能把示例说成模型生成。**
+
+## 2. 真实 / 模拟对照表
+
+| 功能 | 当前状态 | 实现位置 | 说明 |
+|---|---|---|---|
+| 五个页面与导航 | 真实可用 | `public/yixu-offline.html` | 今日穿搭、我的衣橱、我的风格库、我的数字形象、虚拟试衣间 |
+| 衣橱增删改查 | 真实可用 | 前端 IndexedDB / localStorage | 数据在浏览器本地，换电脑或清缓存会丢 |
+| 上传图片与压缩 | 真实可用 | 前端 `imageFile()` | 压缩成 JPEG data URL，再送识别 |
+| 当天天气 | 真实 | 前端调 Open-Meteo | 免费、免 Key；失败回退示例天气 |
+| 单品识别 | 真实 | `server.mjs` → 智谱 | `glm-4.6v-flash` 主模型，`glm-4v-flash` 备用 |
+| 风格识别 | 真实 | 同上 | 返回 `campus / formal / playful / bold` + 一句说明 |
+| 今日推荐 | Mock | `server.mjs /api/recommend` | 规则先筛候选，接口只返回固定 3 套和示例理由 |
+| AI 试衣 | Mock | `server.mjs /api/tryon` | 4 秒后返回固定 SVG，不生成真人图 |
+| 数字形象 | 真实（示意级） | 前端 SVG `avatarSvg()` | 按身高、肩宽、腰围等画二维比例图，不是照片级 3D |
+| 男女选项 | 未完成 | — | 课程要求里有，当前页面还没有独立男女切换 |
+
+## 3. 怎么运行
+
+### 3.1 环境
+
+- 需要 Node.js 18 或更高版本（服务端用了内置 `fetch`）。
+- 不需要 `npm install`，`server.mjs` 是零依赖。
+- 没有 Node 时，`启动演示.bat` 会退回 Python 静态服务器；这时只能看页面，`/api/*` 不可用，识别、推荐、试衣都会退化成离线演示。
+
+### 3.2 启动
+
+双击项目根目录的 `启动演示.bat`，或在 PowerShell 里：
+
+```powershell
+Set-Location 'E:\yuanr\深圳理工大学\大二上\大模型'
+node server\server.mjs
+```
+
+启动后窗口会打印：
+
+```text
+本机:   http://127.0.0.1:8000/
+主机名: http://yuanyi.local:8000/
+局域网: http://10.17.253.211:8000/
+```
+
+优先用 `YUANYI.local`，因为校园网是 DHCP，IP 会变。队友必须连同一个 Wi-Fi；手机打不开时先关移动数据，再考虑校园 Wi-Fi 是否开了客户端隔离。
+
+### 3.3 密钥
+
+根目录 `.env`：
+
+```dotenv
+PORT=8000
+ZHIPU_API_KEY=你的完整Key
+```
+
+`.env` 已在 `.gitignore` 里，不会进仓库；不要把它复制到 `public/`，也不要把 Key 写进前端。没有 Key 时，识别会自动走 Mock，页面仍然能演示。
+
+## 4. 目录结构
+
+```text
+大模型/
+├─ public/                    只对浏览器开放
+│  ├─ yixu-offline.html       主页面，五个页面和前端逻辑都在这一个文件
+│  └─ index.html              根路径跳转到主页面
+├─ server/
+│  └─ server.mjs              Node 零依赖静态服务 + API
+├─ data/
+│  └─ uploads/                预留上传目录，不对外
+├─ .env                       真实密钥，绝不提交
+├─ .env.example               密钥模板
+├─ .gitignore
+├─ 启动演示.bat
+├─ AGENTS.md                  给 AI 协作者的项目说明
+├─ 分工与接口说明.md          A/B 分工、接口契约、API 申请方式
+└─ HANDOFF.md                 本文
+```
+
+只把 `public/` 暴露给浏览器；`server/`、`.env`、`data/`、备份文件都不应该能通过 URL 访问。
+
+## 5. 本地接口契约
+
+### `GET /api/health`
+
+```json
+{
+  "ai": true,
+  "mock": true,
+  "mockServices": ["recommend", "tryon"],
+  "provider": "zhipu+mock",
+  "vision": "live"
+}
+```
+
+### `POST /api/vision`
+
+请求：
+
+```json
+{
+  "kind": "item",
+  "image": "data:image/jpeg;base64,..."
+}
+```
+
+`kind` 为 `item` 时返回：
+
+```json
+{
+  "result": {
+    "name": "蓝色衬衫",
+    "category": "上装",
+    "color": "浅蓝",
+    "hex": "#87CEEB",
+    "warmth": 2,
+    "style": "campus"
+  },
+  "source": "zhipu"
+}
+```
+
+`kind` 为 `style` 时返回：
+
+```json
+{
+  "result": {
+    "style": "campus",
+    "summary": "浅蓝色衬衫，简约设计，适合校园风……"
+  },
+  "source": "zhipu"
+}
+```
+
+固定枚举：
+
+- `category`：`上装 / 下装 / 外套 / 鞋履 / 配饰`
+- `style`：`campus / formal / playful / bold`
+- `warmth`：`1 / 2 / 3`
+- `hex`：`#RRGGBB`
+
+### `POST /api/recommend`
+
+请求里有 `candidates`、`style`、`scene`、`weather`；返回：
+
+```json
+{
+  "results": [
+    { "id": "候选里的 id", "title": "短标题", "reason": "搭配理由" }
+  ]
+}
+```
+
+当前是 Mock：只取候选前 3 个，理由固定带“Mock 搭配理由”。
+
+### `POST /api/tryon`
+
+请求：
+
+```json
+{ "person": "data:image/...", "top": "data:image/...", "bottom": "data:image/..." }
+```
+
+返回 `{ "taskId": "mock-..." }`；轮询 `GET /api/tryon/:id`，4 秒后返回：
+
+```json
+{ "status": "SUCCEEDED", "image": "/media/mock-tryon.svg" }
+```
+
+## 6. 真实识别是怎么接的
+
+- 接口：`https://open.bigmodel.cn/api/paas/v4/chat/completions`
+- 鉴权：`Authorization: Bearer <ZHIPU_API_KEY>`
+- 主模型：`glm-4.6v-flash`
+- 备用模型：`glm-4v-flash`
+- 图片：Base64 data URL，单张控制在 5 MB 以内
+- 超时：前端 45 秒；服务端单模型 45 秒
+- 主模型返回 `429 / 1305` 时，服务端自动换备用模型；两个都繁忙时返回 502，前端提示“模型当前访问量过大，请 30 秒后再试”
+
+免费视觉模型并发很低，彩排时不要连续快速点“AI 识别”。如果主模型一直 429，备用模型通常还能用；两个都不行就等 30–90 秒。
+
+## 7. 已知问题与下一步
+
+### 已知问题
+
+- 今日推荐是 Mock，理由不是模型写的。
+- AI 试衣是 Mock，固定 SVG 不是真人上身图。
+- 页面还没有男女选项。
+- 数字形象是二维 SVG 比例示意，手部细节是示意级，不要承诺照片级效果。
+- 真实试衣需要公网可访问的图片 URL；当前局域网地址百炼访问不到，需要图床或 OSS。
+- 智谱免费视觉模型高峰期会 429；代码已做降级，但演示前仍要提前试一次。
+- 校园网 IP 会变，优先记 `YUANYI.local`。
+- Key 曾在聊天中出现，正式提交或公开展示前建议去智谱后台重置，再把新 Key 填进 `.env`。
+
+### 建议优先级
+
+1. **P0**：保证“上传照片 → 真实识别回填 → 保存 → 推荐/试衣示例”全流程稳定，彩排 3 次。
+2. **P1**：把 `/api/recommend` 接 `glm-4.7-flash`，让推荐理由变成真实模型输出；失败时回退当前 Mock。
+3. **P2**：补男女选项，至少让数字形象的肩宽、胸围、腰围、臀围有几组预设。
+4. **P3**：真实试衣。要么接百炼 `aitryon-plus` + 公网图片，要么提前生成 3 套缓存图，展示时直接展示缓存，避免现场等 90 秒。
+
+## 8. 演示前检查清单
+
+- [ ] `node server\server.mjs` 启动成功，窗口没有报错。
+- [ ] `http://YUANYI.local:8000/api/health` 返回 `vision: "live"`。
+- [ ] 打开 `http://YUANYI.local:8000/`，右上角显示“联机演示 · 示例”。
+- [ ] 上传一张衣服照片，点“AI 识别”，名称、类别、颜色、色号、厚薄、风格能回填。
+- [ ] 保存后刷新页面，衣物还在（浏览器本地存储）。
+- [ ] 今日穿搭能出 3 套推荐，卡片标“AI 推荐 · 示例”。
+- [ ] 虚拟试衣间点“生成 AI 试穿图”，约 4 秒出固定 SVG。
+- [ ] 手机连同一 Wi-Fi，能打开 `http://YUANYI.local:8000/`；打不开就换当前 IP 再试。
+- [ ] `.env` 没有被提交，`git status` 里看不到它。
+- [ ] 讲解时明确说：识别是真实模型，推荐和试衣是示例流程。
+
+## 9. 给接手人的一句话
+
+先跑起来，再看 `/api/health` 和页面标签，确认哪些是真的；不要把 Mock 当成模型，也不要把示例数据删掉——它是演示失败时的保险。真正要补的是推荐模型和试衣，不是再重写一遍页面。

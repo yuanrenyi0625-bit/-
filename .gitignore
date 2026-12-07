@@ -1,0 +1,7 @@
+.env
+node_modules/
+data/uploads/*
+!data/uploads/.gitkeep
+*.bak.html
+.DS_Store
+Thumbs.db

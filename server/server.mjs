@@ -1,0 +1,394 @@
+import http from 'node:http';
+import path from 'node:path';
+import os from 'node:os';
+import {readFile, stat} from 'node:fs/promises';
+import {existsSync, readFileSync} from 'node:fs';
+import {fileURLToPath} from 'node:url';
+
+const serverDir = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(serverDir, '..');
+const publicDir = path.join(rootDir, 'public');
+const uploadDir = path.join(rootDir, 'data', 'uploads');
+
+function loadEnv() {
+  const envPath = path.join(rootDir, '.env');
+  if (!existsSync(envPath)) return;
+  for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const match = line.match(/^\s*([\w.-]+)\s*=\s*(.*)\s*$/);
+    if (!match) continue;
+    let value = match[2].trim();
+    if (/^(['"]).*\1$/.test(value)) value = value.slice(1, -1);
+    if (!(match[1] in process.env)) process.env[match[1]] = value;
+  }
+}
+loadEnv();
+
+const PORT = Number(process.env.PORT || 8000);
+const ZHIPU_KEY = (process.env.ZHIPU_API_KEY || '').trim();
+const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
+const STYLE_SET = new Set(['campus', 'formal', 'playful', 'bold']);
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2'
+};
+
+function sendJson(res, status, data) {
+  const body = JSON.stringify(data);
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': Buffer.byteLength(body),
+    'Cache-Control': 'no-store'
+  });
+  res.end(body);
+}
+
+const ITEM_PROMPT = `你是服装识别助手。只输出一个 JSON 对象，不要 markdown，不要解释。
+字段要求：
+name：中文品名，20 字以内
+category：只能是 上装、下装、外套、鞋履、配饰 之一
+color：中文颜色，12 字以内
+hex：与颜色最接近的十六进制色值，格式 #RRGGBB
+warmth：1=轻薄，2=适中，3=厚实
+style：只能是 campus、formal、playful、bold 之一
+如果图片不是单件服装，按画面主体最接近的类别填写。`;
+
+const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对象，不要 markdown，不要解释。
+字段要求：
+style：只能是 campus、formal、playful、bold 之一
+summary：50 字以内，说明配色、版型和搭配要点`;
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function extractJson(text) {
+  if (typeof text !== 'string') return null;
+  const cleaned = text.replace(/```json/gi, '```').replace(/```/g, '').trim();
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+}
+
+function normalizeItem(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const name = String(raw.name || '').trim().slice(0, 35);
+  if (!name) return null;
+  const categoryText = String(raw.category || '');
+  const category = [...CATEGORY_SET].find(item => categoryText.includes(item)) || '上装';
+  const color = String(raw.color || '').trim().slice(0, 12) || '未识别';
+  const hex = /^#[0-9a-f]{6}$/i.test(String(raw.hex || '')) ? String(raw.hex) : '#cccccc';
+  const warmth = [1, 2, 3].includes(Number(raw.warmth)) ? Number(raw.warmth) : 2;
+  const style = STYLE_SET.has(raw.style) ? raw.style : 'campus';
+  return {name, category, color, hex, warmth, style};
+}
+
+function friendlyVisionError(error) {
+  const message = String(error && error.message || '');
+  if (error && error.status === 401) return '智谱 Key 无效或已过期';
+  if (error && (error.status === 429 || error.code === '1305' || /访问量过大|too many/i.test(message))) {
+    return '模型当前访问量过大，请 30 秒后再试';
+  }
+  if (error && error.status === 400) return '图片格式或参数不被支持，请换一张 JPG/PNG';
+  if (/超时/.test(message)) return '识别超时，请重试';
+  return '识别失败：' + (message || '未知错误');
+}
+
+async function callZhipu(payload, models, timeout = 45000) {
+  let lastError;
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch('https://open.bigmodel.cn/api/paas/v4/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': 'Bearer ' + ZHIPU_KEY,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify(Object.assign({}, payload, {model})),
+          signal: controller.signal
+        });
+        const text = await response.text();
+        let data = {};
+        try { data = JSON.parse(text); } catch {}
+        if (response.ok) return data;
+        const code = String(data && data.error && data.error.code || response.status);
+        const message = data && data.error && data.error.message || ('HTTP ' + response.status);
+        const busy = response.status === 429 || code === '1305';
+        lastError = Object.assign(new Error(message), {status: response.status, code, model});
+        if (busy && attempt === 0) {
+          await sleep(1200);
+          continue;
+        }
+        if (busy) break;
+        throw lastError;
+      } catch (error) {
+        if (error.status) {
+          if (error.status === 429 || error.code === '1305') {
+            lastError = error;
+            break;
+          }
+          throw error;
+        }
+        lastError = error;
+        if (error.name === 'AbortError') {
+          lastError = Object.assign(new Error('模型响应超时'), {status: 504, model});
+          break;
+        }
+        if (attempt === 0) {
+          await sleep(1200);
+          continue;
+        }
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  }
+  throw lastError || new Error('模型调用失败');
+}
+
+function mockVision(res, kind) {
+  if (kind === 'style') {
+    return sendJson(res, 200, {
+      result: {
+        style: 'campus',
+        summary: 'Mock 分析：清爽衬衫配牛仔与帆布鞋，雾蓝和米白为主色，版型偏宽松，适合日常上课。'
+      }
+    });
+  }
+  return sendJson(res, 200, {
+    result: {
+      name: '浅蓝牛津纺衬衫',
+      category: '上装',
+      color: '雾蓝',
+      hex: '#9eb3c4',
+      warmth: 2,
+      style: 'campus'
+    }
+  });
+}
+
+function readBody(req, limit = 25 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', chunk => {
+      size += chunk.length;
+      if (size > limit) {
+        reject(Object.assign(new Error('图片太大，请压缩到 12 MB 以内'), {status: 413}));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (!size) return resolve({});
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch {
+        reject(Object.assign(new Error('请求 JSON 格式错误'), {status: 400}));
+      }
+    });
+    req.on('error', reject);
+  });
+}
+
+const tasks = new Map();
+const lookTitles = ['轻松出门', '利落一点', '换个感觉'];
+
+const mockTryonSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1080" viewBox="0 0 720 1080">
+<rect width="720" height="1080" fill="#eef0e7"/>
+<rect x="40" y="40" width="640" height="1000" rx="24" fill="#f7f8f2" stroke="#d9ddcf"/>
+<circle cx="360" cy="250" r="58" fill="#d3bda6"/>
+<path d="M302 330h116l38 240H264z" fill="#9eb3c4"/>
+<path d="M264 570h192l-22 250h-58l-16-190-16 190h-58z" fill="#3c4c61"/>
+<path d="M300 820h50v38h-58zm70 0h50l8 38h-58z" fill="#2c2d28"/>
+<text x="360" y="930" font-family="Microsoft YaHei, sans-serif" font-size="30" fill="#26332a" text-anchor="middle">AI 试穿示意</text>
+<text x="360" y="975" font-family="Microsoft YaHei, sans-serif" font-size="20" fill="#5d655a" text-anchor="middle">Mock 数据 · 接入真实试衣后替换</text>
+</svg>`;
+
+async function handleApi(req, res, pathname) {
+  if (pathname === '/api/health') {
+    return sendJson(res, 200, {
+      ai: true,
+      mock: true,
+      mockServices: ['recommend', 'tryon'],
+      provider: ZHIPU_KEY ? 'zhipu+mock' : 'mock',
+      vision: ZHIPU_KEY ? 'live' : 'mock'
+    });
+  }
+
+  if (pathname === '/api/vision' && req.method === 'POST') {
+    const body = await readBody(req);
+    if (!body.image) return sendJson(res, 400, {error: '请先选择一张照片'});
+    if (!ZHIPU_KEY) return mockVision(res, body.kind);
+    const prompt = body.kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
+    try {
+      const data = await callZhipu({
+        temperature: 0.1,
+        max_tokens: 500,
+        messages: [{
+          role: 'user',
+          content: [
+            {type: 'image_url', image_url: {url: body.image}},
+            {type: 'text', text: prompt}
+          ]
+        }]
+      }, ['glm-4.6v-flash', 'glm-4v-flash']);
+      const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
+      const text = Array.isArray(message.content)
+        ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
+        : (message.content || message.reasoning_content || '');
+      const parsed = extractJson(text);
+      if (!parsed) throw new Error('模型没有返回可用的 JSON');
+      if (body.kind === 'style') {
+        const summary = String(parsed.summary || '').trim().slice(0, 200);
+        if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
+        return sendJson(res, 200, {result: {style: parsed.style, summary}, source: 'zhipu'});
+      }
+      const item = normalizeItem(parsed);
+      if (!item) throw new Error('单品结果不完整');
+      return sendJson(res, 200, {result: item, source: 'zhipu'});
+    } catch (error) {
+      console.error('[vision]', error.code || '', error.message);
+      return sendJson(res, 502, {error: friendlyVisionError(error)});
+    }
+  }
+
+  if (pathname === '/api/recommend' && req.method === 'POST') {
+    const body = await readBody(req);
+    const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+    if (!candidates.length) return sendJson(res, 400, {error: '衣橱里还没有足够的单品'});
+    const picked = candidates.slice(0, 3);
+    const style = body.style || '当前风格';
+    const scene = body.scene || '当前场合';
+    const temp = body.weather && Number.isFinite(body.weather.feels) ? body.weather.feels : null;
+    return sendJson(res, 200, {
+      results: picked.map((candidate, index) => ({
+        id: candidate.id,
+        title: lookTitles[index] || ('搭配 ' + (index + 1)),
+        reason: 'Mock 搭配理由：按「' + style + '」和「' + scene + '」从候选组合里选出这一套'
+          + (temp === null ? '' : '，参考体感 ' + temp + '°C')
+          + '。接入真实模型后会替换成更具体的配色与版型说明。'
+      }))
+    });
+  }
+
+  if (pathname === '/api/tryon' && req.method === 'POST') {
+    const body = await readBody(req);
+    if (!body.top || !body.bottom) return sendJson(res, 400, {error: '请先选择有照片的上装和下装'});
+    const taskId = 'mock-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+    tasks.set(taskId, Date.now());
+    return sendJson(res, 200, {taskId});
+  }
+
+  if (pathname.startsWith('/api/tryon/') && req.method === 'GET') {
+    const taskId = decodeURIComponent(pathname.slice('/api/tryon/'.length));
+    const startedAt = tasks.get(taskId);
+    if (!startedAt) return sendJson(res, 404, {error: '试衣任务不存在或已过期'});
+    const elapsed = Date.now() - startedAt;
+    if (elapsed < 4000) return sendJson(res, 200, {status: 'RUNNING'});
+    tasks.delete(taskId);
+    return sendJson(res, 200, {status: 'SUCCEEDED', image: '/media/mock-tryon.svg'});
+  }
+
+  return sendJson(res, 404, {error: '接口不存在：' + pathname});
+}
+
+async function serveFile(res, filePath, method) {
+  const info = await stat(filePath);
+  if (!info.isFile()) throw new Error('not a file');
+  const ext = path.extname(filePath).toLowerCase();
+  const type = MIME[ext] || 'application/octet-stream';
+  res.writeHead(200, {
+    'Content-Type': type,
+    'Content-Length': info.size,
+    'Cache-Control': ext === '.html' ? 'no-store' : 'public, max-age=300'
+  });
+  if (method === 'HEAD') return res.end();
+  res.end(await readFile(filePath));
+}
+
+const server = http.createServer(async (req, res) => {
+  const method = req.method || 'GET';
+  let pathname;
+  try {
+    pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
+  } catch {
+    return sendJson(res, 400, {error: '地址格式错误'});
+  }
+
+  try {
+    if (pathname.startsWith('/api/')) return await handleApi(req, res, pathname);
+
+    if (pathname === '/media/mock-tryon.svg') {
+      res.writeHead(200, {'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store'});
+      return res.end(mockTryonSvg);
+    }
+
+    if (method !== 'GET' && method !== 'HEAD') return sendJson(res, 405, {error: '只支持 GET'});
+
+    let relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
+    if (relative.split('/').some(segment => segment.startsWith('.'))) {
+      return sendJson(res, 404, {error: '文件不存在'});
+    }
+    const filePath = path.resolve(publicDir, relative);
+    if (filePath !== publicDir && !filePath.startsWith(publicDir + path.sep)) {
+      return sendJson(res, 403, {error: '禁止访问'});
+    }
+    await serveFile(res, filePath, method);
+  } catch (error) {
+    if (error.code === 'ENOENT' || error.message === 'not a file') {
+      res.writeHead(404, {'Content-Type': 'text/plain; charset=utf-8'});
+      return res.end('404 · 页面不存在');
+    }
+    const status = error.status || 500;
+    console.error('[error]', method, pathname, error.message);
+    sendJson(res, status, {error: error.message || '服务器内部错误'});
+  }
+});
+
+function lanAddresses() {
+  const list = [];
+  for (const addresses of Object.values(os.networkInterfaces())) {
+    for (const item of addresses || []) {
+      if (item.family === 'IPv4' && !item.internal) list.push(item.address);
+    }
+  }
+  return [...new Set(list)];
+}
+
+server.listen(PORT, '0.0.0.0', () => {
+  console.log('衣序演示服务已启动');
+  console.log('  本机:   http://127.0.0.1:' + PORT + '/');
+  console.log('  主机名: http://' + os.hostname() + '.local:' + PORT + '/');
+  for (const ip of lanAddresses()) console.log('  局域网: http://' + ip + ':' + PORT + '/');
+  console.log('  静态目录: ' + publicDir);
+  console.log('  接口: /api/health /api/vision /api/recommend /api/tryon');
+  console.log('  AI 识别: ' + (ZHIPU_KEY ? '智谱 glm-4.6v-flash（繁忙自动降级 glm-4v-flash）' : 'Mock（未配置 ZHIPU_API_KEY）'));
+  console.log('  按 Ctrl+C 停止');
+});
+
+server.on('error', error => {
+  if (error.code === 'EADDRINUSE') {
+    console.error('端口 ' + PORT + ' 已被占用，请先关闭占用程序，或在 .env 里改 PORT。');
+    process.exit(1);
+  }
+  throw error;
+});
