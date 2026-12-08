@@ -2,6 +2,8 @@
 node_modules/
 data/uploads/*
 !data/uploads/.gitkeep
+data/cache/
+data/results/
 *.bak.html
 .DS_Store
 Thumbs.db

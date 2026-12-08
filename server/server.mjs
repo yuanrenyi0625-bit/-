@@ -1,14 +1,18 @@
 import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
-import {readFile, stat} from 'node:fs/promises';
+import {createHash, randomUUID} from 'node:crypto';
+import {readFile, stat, mkdir, writeFile, readdir, unlink} from 'node:fs/promises';
 import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, '..');
 const publicDir = path.join(rootDir, 'public');
-const uploadDir = path.join(rootDir, 'data', 'uploads');
+const dataDir = path.join(rootDir, 'data');
+const uploadDir = path.join(dataDir, 'uploads');
+const cacheDir = path.join(dataDir, 'cache');
+const resultDir = path.join(dataDir, 'results');
 
 function loadEnv() {
   const envPath = path.join(rootDir, '.env');
@@ -26,6 +30,10 @@ loadEnv();
 const PORT = Number(process.env.PORT || 8000);
 const ZHIPU_KEY = (process.env.ZHIPU_API_KEY || '').trim();
 const RECOMMEND_MODEL = (process.env.RECOMMEND_MODEL || 'glm-4v-flash').trim();
+const DASHSCOPE_KEY = (process.env.DASHSCOPE_API_KEY || '').trim();
+const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com').trim().replace(/\/+$/, '');
+const TRYON_MODEL = (process.env.TRYON_MODEL || 'aitryon-plus').trim();
+const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
 const STYLE_SET = new Set(['campus', 'formal', 'playful', 'bold']);
 const MIME = {
@@ -70,6 +78,37 @@ summary：50 字以内，说明配色、版型和搭配要点`;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url, options = {}, timeout = 30000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    return await fetch(url, Object.assign({}, options, {signal: controller.signal}));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function sha256(value) {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+function parseImageDataUrl(value) {
+  if (typeof value !== 'string') return null;
+  const match = /^data:(image\/(?:png|jpe?g|webp|bmp|heic));base64,([a-z0-9+/=\s]+)$/i.exec(value);
+  if (!match) return null;
+  const buffer = Buffer.from(match[2].replace(/\s/g, ''), 'base64');
+  if (!buffer.length || buffer.length > 5 * 1024 * 1024) return null;
+  return {mime: match[1].toLowerCase(), buffer};
+}
+
+function imageExtension(mime) {
+  if (mime.includes('png')) return 'png';
+  if (mime.includes('webp')) return 'webp';
+  if (mime.includes('bmp')) return 'bmp';
+  if (mime.includes('heic')) return 'heic';
+  return 'jpg';
 }
 
 function extractJson(text) {
@@ -210,7 +249,6 @@ function readBody(req, limit = 25 * 1024 * 1024) {
   });
 }
 
-const tasks = new Map();
 const lookTitles = ['轻松出门', '利落一点', '换个感觉'];
 
 const mockTryonSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1080" viewBox="0 0 720 1080">
@@ -224,8 +262,104 @@ const mockTryonSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height
 <text x="360" y="975" font-family="Microsoft YaHei, sans-serif" font-size="20" fill="#5d655a" text-anchor="middle">Mock 数据 · 接入真实试衣后替换</text>
 </svg>`;
 
+const RECOMMEND_CACHE_TTL = 6 * 60 * 60 * 1000;
+const RECOMMEND_RULES_TTL = 10 * 60 * 1000;
+const VISION_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+const TRYON_CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
+const TRYON_TASK_TTL = 15 * 60 * 1000;
+const TRYON_POLL_INTERVAL = 4000;
+const TRYON_TASK_TIMEOUT = 5 * 60 * 1000;
+const VISION_CACHE_MAX = 80;
+const RECOMMEND_CACHE_MAX = 100;
+const TRYON_CACHE_MAX = 60;
+
 const recommendationCache = new Map();
-const RECOMMEND_CACHE_TTL = 10 * 60 * 1000;
+const recommendationInFlight = new Map();
+const visionCache = new Map();
+const visionInFlight = new Map();
+const tryonCache = new Map();
+const tryonTasks = new Map();
+const tryonByHash = new Map();
+let tryonUsage = {date: '', count: 0};
+let tryonReady = Boolean(DASHSCOPE_KEY);
+let tryonFallbackReason = DASHSCOPE_KEY ? '' : '未配置 DASHSCOPE_API_KEY';
+const cacheWrites = new Map();
+
+function cachePath(name) {
+  return path.join(cacheDir, name);
+}
+
+async function readCacheFile(name, fallback) {
+  try {
+    return JSON.parse(await readFile(cachePath(name), 'utf8'));
+  } catch {
+    return fallback;
+  }
+}
+
+function writeCacheFile(name, data) {
+  const previous = cacheWrites.get(name) || Promise.resolve();
+  const next = previous
+    .catch(() => {})
+    .then(() => writeFile(cachePath(name), JSON.stringify(data), 'utf8'))
+    .catch(error => console.error('[storage]', name, error.message));
+  cacheWrites.set(name, next);
+  return next;
+}
+
+async function initStorage() {
+  await Promise.all([
+    mkdir(uploadDir, {recursive: true}),
+    mkdir(cacheDir, {recursive: true}),
+    mkdir(resultDir, {recursive: true})
+  ]);
+
+  const now = Date.now();
+  const recommendData = await readCacheFile('recommend.json', {entries: {}});
+  for (const [key, entry] of Object.entries(recommendData.entries || {})) {
+    if (entry && entry.expiresAt > now) recommendationCache.set(key, entry);
+  }
+
+  const visionData = await readCacheFile('vision.json', {entries: {}});
+  for (const [key, entry] of Object.entries(visionData.entries || {})) {
+    if (entry && entry.expiresAt > now) visionCache.set(key, entry);
+  }
+
+  const tryonData = await readCacheFile('tryon.json', {entries: {}});
+  for (const [key, entry] of Object.entries(tryonData.entries || {})) {
+    if (entry && entry.expiresAt > now) tryonCache.set(key, entry);
+  }
+
+  const usageData = await readCacheFile('usage.json', {date: '', count: 0});
+  tryonUsage = usageData && usageData.date === todayKey()
+    ? {date: usageData.date, count: Math.max(0, Number(usageData.count) || 0)}
+    : {date: todayKey(), count: 0};
+
+  const probe = await probeTryonModel();
+  tryonReady = probe.ready;
+  tryonFallbackReason = probe.reason || '';
+  if (!tryonReady) console.warn('[tryon] fallback:', tryonFallbackReason);
+}
+
+function persistRecommendationCache() {
+  return writeCacheFile('recommend.json', {entries: Object.fromEntries(recommendationCache)});
+}
+
+function persistVisionCache() {
+  return writeCacheFile('vision.json', {entries: Object.fromEntries(visionCache)});
+}
+
+function persistTryonCache() {
+  return writeCacheFile('tryon.json', {entries: Object.fromEntries(tryonCache)});
+}
+
+function persistTryonUsage() {
+  return writeCacheFile('usage.json', tryonUsage);
+}
+
+function pruneCache(cache, max) {
+  while (cache.size > max) cache.delete(cache.keys().next().value);
+}
 
 function recommendationCacheKey(body) {
   return JSON.stringify({
@@ -251,8 +385,64 @@ function readRecommendationCache(key) {
 
 function writeRecommendationCache(key, value, ttl = RECOMMEND_CACHE_TTL) {
   recommendationCache.set(key, {expiresAt: Date.now() + ttl, value});
-  if (recommendationCache.size > 40) {
-    recommendationCache.delete(recommendationCache.keys().next().value);
+  pruneCache(recommendationCache, RECOMMEND_CACHE_MAX);
+  return persistRecommendationCache();
+}
+
+function readVisionCache(key) {
+  const hit = visionCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    visionCache.delete(key);
+    return null;
+  }
+  return hit;
+}
+
+function writeVisionCache(key, entry) {
+  visionCache.set(key, Object.assign({}, entry, {expiresAt: Date.now() + VISION_CACHE_TTL}));
+  pruneCache(visionCache, VISION_CACHE_MAX);
+  return persistVisionCache();
+}
+
+function readTryonCache(hash) {
+  const hit = tryonCache.get(hash);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    tryonCache.delete(hash);
+    return null;
+  }
+  return hit;
+}
+
+function writeTryonCache(hash, image) {
+  tryonCache.set(hash, {image, createdAt: Date.now(), expiresAt: Date.now() + TRYON_CACHE_TTL});
+  pruneCache(tryonCache, TRYON_CACHE_MAX);
+  return persistTryonCache();
+}
+
+function todayKey() {
+  return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+function tryonQuotaRemaining() {
+  const date = todayKey();
+  if (tryonUsage.date !== date) tryonUsage = {date, count: 0};
+  return Math.max(0, TRYON_DAILY_LIMIT - tryonUsage.count);
+}
+
+async function reserveTryonQuota() {
+  if (tryonQuotaRemaining() <= 0) {
+    throw Object.assign(new Error('今日 AI 试衣次数已用完，明天再试；已生成的搭配仍可复用'), {status: 429});
+  }
+  tryonUsage.count += 1;
+  await persistTryonUsage();
+}
+
+async function refundTryonQuota() {
+  if (tryonUsage.date === todayKey() && tryonUsage.count > 0) {
+    tryonUsage.count -= 1;
+    await persistTryonUsage();
   }
 }
 
@@ -340,26 +530,290 @@ async function recommendWithModel(body) {
   return {results, source: 'zhipu', model: RECOMMEND_MODEL};
 }
 
+function friendlyTryonError(error) {
+  const message = String(error && error.message || '');
+  if (error && error.name === 'AbortError') return '试衣服务响应超时，请稍后重试';
+  if (error && error.status === 401) return '百炼 Key 无效或与地域不匹配';
+  if (error && error.status === 403) return '百炼 Key 没有试衣权限，或免费额度已用完';
+  if (error && error.status === 429) return '试衣请求太频繁，请稍后再试';
+  if (error && error.status === 400) return '图片不符合试衣要求：需要全身正面照、平铺服装，单张 5MB 以内';
+  if (/超时|timeout/i.test(message)) return '试衣服务响应超时，请稍后重试';
+  return '试衣失败：' + (message || '未知错误');
+}
+
+async function getDashScopeUploadPolicy() {
+  const url = DASHSCOPE_BASE + '/api/v1/uploads?action=getPolicy&model=' + encodeURIComponent(TRYON_MODEL);
+  const response = await fetchWithTimeout(url, {
+    headers: {Authorization: 'Bearer ' + DASHSCOPE_KEY}
+  }, 15000);
+  const text = await response.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch {}
+  if (!response.ok || !data.data) {
+    throw Object.assign(new Error(data.message || ('获取试衣上传凭证失败 HTTP ' + response.status)), {
+      status: response.status,
+      code: data.code
+    });
+  }
+  return data.data;
+}
+
+async function uploadTryonImage(policy, image) {
+  const ext = imageExtension(image.mime);
+  const filename = 'input-' + randomUUID().slice(0, 8) + '.' + ext;
+  const key = policy.upload_dir + '/' + filename;
+  const form = new FormData();
+  form.append('OSSAccessKeyId', policy.oss_access_key_id);
+  form.append('Signature', policy.signature);
+  form.append('policy', policy.policy);
+  form.append('x-oss-object-acl', policy.x_oss_object_acl || 'private');
+  form.append('x-oss-forbid-overwrite', String(policy.x_oss_forbid_overwrite || 'true'));
+  form.append('key', key);
+  form.append('success_action_status', '200');
+  form.append('file', new Blob([image.buffer], {type: image.mime}), filename);
+
+  const response = await fetchWithTimeout(policy.upload_host, {method: 'POST', body: form}, 30000);
+  if (!response.ok) {
+    const text = await response.text().catch(() => '');
+    throw Object.assign(new Error('上传试衣图片失败 HTTP ' + response.status + ' ' + text.slice(0, 120)), {
+      status: response.status
+    });
+  }
+  return 'oss://' + key;
+}
+
+async function downloadTryonResult(url, hash) {
+  const response = await fetchWithTimeout(url, {}, 45000);
+  if (!response.ok) throw new Error('下载试衣结果失败 HTTP ' + response.status);
+  const contentType = String(response.headers.get('content-type') || 'image/jpeg').toLowerCase();
+  const ext = contentType.includes('png') ? 'png' : (contentType.includes('webp') ? 'webp' : 'jpg');
+  const filename = 'tryon-' + hash.slice(0, 16) + '-' + Date.now() + '.' + ext;
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (!buffer.length) throw new Error('试衣结果为空');
+  await writeFile(path.join(resultDir, filename), buffer);
+  return '/media/results/' + filename;
+}
+
+function failTryonTask(task, message) {
+  task.status = 'FAILED';
+  task.error = message;
+  task.finishedAt = Date.now();
+  tryonByHash.delete(task.hash);
+}
+
+async function probeTryonModel() {
+  if (!DASHSCOPE_KEY) return {ready: false, reason: '未配置 DASHSCOPE_API_KEY'};
+  try {
+    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image2image/image-synthesis', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+        'Content-Type': 'application/json',
+        'X-DashScope-Async': 'enable'
+      },
+      body: JSON.stringify({model: TRYON_MODEL, input: {}})
+    }, 12000);
+    const text = await response.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    const message = String(data.message || '');
+    if (response.ok) return {ready: true, reason: ''};
+    if (response.status === 400 && !/model not exist|not found/i.test(message)) {
+      return {ready: true, reason: ''};
+    }
+    if (/model not exist|not found/i.test(message) || response.status === 404) {
+      return {ready: false, reason: '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图'};
+    }
+    if (response.status === 401) return {ready: false, reason: '百炼 API Key 无效，已回退示例图'};
+    if (response.status === 403) return {ready: false, reason: '百炼 API Key 无试衣模型权限，已回退示例图'};
+    return {ready: true, reason: ''};
+  } catch (error) {
+    console.warn('[tryon] probe unavailable, will try on demand:', error.cause && error.cause.message || error.message);
+    return {ready: true, reason: ''};
+  }
+}
+
+async function startTryonTask(task, images) {
+  let created = false;
+  let stage = 'policy';
+  try {
+    const policy = await getDashScopeUploadPolicy();
+    stage = 'upload';
+    const urls = [];
+    for (const image of images) urls.push(await uploadTryonImage(policy, image));
+
+    stage = 'create';
+    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image2image/image-synthesis', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+        'Content-Type': 'application/json',
+        'X-DashScope-Async': 'enable',
+        'X-DashScope-OssResourceResolve': 'enable'
+      },
+      body: JSON.stringify({
+        model: TRYON_MODEL,
+        input: {
+          person_image_url: urls[0],
+          top_garment_url: urls[1],
+          bottom_garment_url: urls[2]
+        },
+        parameters: {resolution: -1, restore_face: true}
+      })
+    }, 45000);
+
+    const text = await response.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    if (!response.ok) {
+      throw Object.assign(new Error(data.message || ('创建试衣任务失败 HTTP ' + response.status)), {
+        status: response.status,
+        code: data.code
+      });
+    }
+    const dashscopeTaskId = data.output && data.output.task_id;
+    if (!dashscopeTaskId) throw new Error('试衣接口没有返回 task_id');
+    created = true;
+    task.dashscopeTaskId = dashscopeTaskId;
+    task.status = 'RUNNING';
+    console.log('[tryon] created', task.id, dashscopeTaskId, 'remaining=' + tryonQuotaRemaining());
+  } catch (error) {
+    if (!created) await refundTryonQuota();
+    if (!created && (error.status === 404 || /model not exist|not found/i.test(error.message))) {
+      tryonReady = false;
+      tryonFallbackReason = '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图';
+    }
+    failTryonTask(task, friendlyTryonError(error));
+    console.error('[tryon] start failed at', stage, error.code || '', error.message, error.cause && error.cause.message || '');
+  }
+}
+
+async function pollTryonTask(task) {
+  if (task.status === 'SUCCEEDED' || task.status === 'FAILED') return task;
+  if (!task.dashscopeTaskId) {
+    if (Date.now() - task.createdAt > 30000) failTryonTask(task, '试衣任务提交超时');
+    return task;
+  }
+  if (Date.now() - task.lastPollAt < TRYON_POLL_INTERVAL) return task;
+  task.lastPollAt = Date.now();
+
+  try {
+    const response = await fetchWithTimeout(
+      DASHSCOPE_BASE + '/api/v1/tasks/' + encodeURIComponent(task.dashscopeTaskId),
+      {headers: {Authorization: 'Bearer ' + DASHSCOPE_KEY}},
+      10000
+    );
+    const text = await response.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    if (!response.ok) {
+      const error = Object.assign(new Error(data.message || ('查询试衣任务失败 HTTP ' + response.status)), {
+        status: response.status
+      });
+      task.pollErrors = (task.pollErrors || 0) + 1;
+      if (task.pollErrors >= 3 || response.status === 401 || response.status === 403) throw error;
+      return task;
+    }
+    task.pollErrors = 0;
+    const output = data.output || {};
+    const status = String(output.task_status || '').toUpperCase();
+    if (status === 'SUCCEEDED') {
+      if (!output.image_url) throw new Error('试衣任务成功但没有返回图片');
+      task.image = await downloadTryonResult(output.image_url, task.hash);
+      task.status = 'SUCCEEDED';
+      task.finishedAt = Date.now();
+      tryonByHash.delete(task.hash);
+      await writeTryonCache(task.hash, task.image);
+      console.log('[tryon] succeeded', task.id, task.image);
+    } else if (['FAILED', 'CANCELED', 'UNKNOWN'].includes(status)) {
+      failTryonTask(task, '百炼试衣失败：' + (output.message || status));
+    } else {
+      task.status = status === 'PENDING' ? 'PENDING' : 'RUNNING';
+    }
+  } catch (error) {
+    console.error('[tryon] poll', task.id, error.message);
+    if (error.status === 401 || error.status === 403) {
+      failTryonTask(task, friendlyTryonError(error));
+    } else if (Date.now() - task.createdAt > TRYON_TASK_TIMEOUT) {
+      failTryonTask(task, friendlyTryonError(error));
+    }
+  }
+
+  if (task.status !== 'SUCCEEDED' && task.status !== 'FAILED' && Date.now() - task.createdAt > TRYON_TASK_TIMEOUT) {
+    failTryonTask(task, '试衣生成超时，请稍后重试');
+  }
+  return task;
+}
+
+function cleanupTryonTasks() {
+  const now = Date.now();
+  for (const [id, task] of tryonTasks) {
+    if (task.finishedAt && now - task.finishedAt > 2 * 60 * 1000) {
+      tryonTasks.delete(id);
+      if (tryonByHash.get(task.hash) === id) tryonByHash.delete(task.hash);
+    } else if (!task.finishedAt && now - task.createdAt > TRYON_TASK_TTL) {
+      failTryonTask(task, '试衣任务已过期');
+    }
+  }
+}
+
+function createCachedTryonTask(hash, image) {
+  const taskId = 'cache-' + hash.slice(0, 12);
+  if (!tryonTasks.has(taskId)) {
+    tryonTasks.set(taskId, {
+      id: taskId,
+      hash,
+      status: 'SUCCEEDED',
+      image,
+      createdAt: Date.now(),
+      finishedAt: Date.now()
+    });
+  }
+  return taskId;
+}
+
 async function handleApi(req, res, pathname) {
   if (pathname === '/api/health') {
+    const mockServices = [];
+    if (!ZHIPU_KEY) mockServices.push('vision');
+    if (!DASHSCOPE_KEY || !tryonReady) mockServices.push('tryon');
     return sendJson(res, 200, {
-      ai: Boolean(ZHIPU_KEY),
-      mock: true,
-      mockServices: ZHIPU_KEY ? ['tryon'] : ['vision', 'tryon'],
-      provider: ZHIPU_KEY ? 'zhipu+mock' : 'rules+mock',
+      ai: Boolean(ZHIPU_KEY || DASHSCOPE_KEY),
+      mock: mockServices.length > 0,
+      mockServices,
+      provider: [ZHIPU_KEY ? 'zhipu' : '', DASHSCOPE_KEY ? 'dashscope' : 'mock'].filter(Boolean).join('+'),
       vision: ZHIPU_KEY ? 'live' : 'mock',
       recommend: ZHIPU_KEY ? 'live' : 'rules',
-      tryon: 'mock',
-      recommendModel: RECOMMEND_MODEL
+      tryon: DASHSCOPE_KEY && tryonReady ? 'live' : 'mock',
+      tryonFallbackReason,
+      recommendModel: RECOMMEND_MODEL,
+      tryonModel: TRYON_MODEL,
+      tryonDailyLimit: TRYON_DAILY_LIMIT,
+      tryonUsedToday: tryonUsage.date === todayKey() ? tryonUsage.count : 0
     });
   }
 
   if (pathname === '/api/vision' && req.method === 'POST') {
     const body = await readBody(req);
-    if (!body.image) return sendJson(res, 400, {error: '请先选择一张照片'});
-    if (!ZHIPU_KEY) return mockVision(res, body.kind);
-    const prompt = body.kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
-    try {
+    if (!body.image || typeof body.image !== 'string') return sendJson(res, 400, {error: '请先选择一张照片'});
+    const kind = body.kind === 'style' ? 'style' : 'item';
+    if (!ZHIPU_KEY) return mockVision(res, kind);
+
+    const cacheKey = kind + ':' + sha256(body.image);
+    const cached = readVisionCache(cacheKey);
+    if (cached) return sendJson(res, 200, {result: cached.result, source: 'cache', cached: true});
+
+    if (visionInFlight.has(cacheKey)) {
+      try {
+        const payload = await visionInFlight.get(cacheKey);
+        return sendJson(res, 200, payload);
+      } catch (error) {
+        return sendJson(res, 502, {error: friendlyVisionError(error)});
+      }
+    }
+
+    const task = (async () => {
+      const prompt = kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
       const data = await callZhipu({
         temperature: 0.1,
         max_tokens: 500,
@@ -377,17 +831,29 @@ async function handleApi(req, res, pathname) {
         : (message.content || message.reasoning_content || '');
       const parsed = extractJson(text);
       if (!parsed) throw new Error('模型没有返回可用的 JSON');
-      if (body.kind === 'style') {
+
+      let result;
+      if (kind === 'style') {
         const summary = String(parsed.summary || '').trim().slice(0, 200);
         if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
-        return sendJson(res, 200, {result: {style: parsed.style, summary}, source: 'zhipu'});
+        result = {style: parsed.style, summary};
+      } else {
+        result = normalizeItem(parsed);
+        if (!result) throw new Error('单品结果不完整');
       }
-      const item = normalizeItem(parsed);
-      if (!item) throw new Error('单品结果不完整');
-      return sendJson(res, 200, {result: item, source: 'zhipu'});
+      await writeVisionCache(cacheKey, {kind, result});
+      return {result, source: 'zhipu'};
+    })();
+
+    visionInFlight.set(cacheKey, task);
+    try {
+      const payload = await task;
+      return sendJson(res, 200, payload);
     } catch (error) {
       console.error('[vision]', error.code || '', error.message);
       return sendJson(res, 502, {error: friendlyVisionError(error)});
+    } finally {
+      visionInFlight.delete(cacheKey);
     }
   }
 
@@ -399,34 +865,115 @@ async function handleApi(req, res, pathname) {
     const cached = readRecommendationCache(cacheKey);
     if (cached) return sendJson(res, 200, Object.assign({}, cached, {cached: true}));
 
-    let payload;
-    try {
-      if (!ZHIPU_KEY) throw new Error('未配置 ZHIPU_API_KEY');
-      payload = await recommendWithModel(body);
-    } catch (error) {
-      console.error('[recommend]', error.code || '', error.message);
-      payload = {results: ruleRecommendations(body), source: 'rules'};
+    if (recommendationInFlight.has(cacheKey)) {
+      const payload = await recommendationInFlight.get(cacheKey);
+      return sendJson(res, 200, payload);
     }
-    writeRecommendationCache(cacheKey, payload, payload.source === 'zhipu' ? RECOMMEND_CACHE_TTL : 2 * 60 * 1000);
-    return sendJson(res, 200, payload);
+
+    const task = (async () => {
+      let payload;
+      try {
+        if (!ZHIPU_KEY) throw new Error('未配置 ZHIPU_API_KEY');
+        payload = await recommendWithModel(body);
+      } catch (error) {
+        console.error('[recommend]', error.code || '', error.message);
+        payload = {results: ruleRecommendations(body), source: 'rules'};
+      }
+      await writeRecommendationCache(
+        cacheKey,
+        payload,
+        payload.source === 'zhipu' ? RECOMMEND_CACHE_TTL : RECOMMEND_RULES_TTL
+      );
+      return payload;
+    })();
+
+    recommendationInFlight.set(cacheKey, task);
+    try {
+      return sendJson(res, 200, await task);
+    } finally {
+      recommendationInFlight.delete(cacheKey);
+    }
   }
 
   if (pathname === '/api/tryon' && req.method === 'POST') {
     const body = await readBody(req);
-    if (!body.top || !body.bottom) return sendJson(res, 400, {error: '请先选择有照片的上装和下装'});
-    const taskId = 'mock-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
-    tasks.set(taskId, Date.now());
-    return sendJson(res, 200, {taskId});
+    if (!body.person || !body.top || !body.bottom) {
+      return sendJson(res, 400, {error: '请先设置数字形象照片，并选择有照片的上装和下装'});
+    }
+    const images = [body.person, body.top, body.bottom].map(parseImageDataUrl);
+    if (images.some(image => !image)) {
+      return sendJson(res, 400, {error: '试衣图片需为 JPG/PNG，且单张不超过 5MB'});
+    }
+
+    const hash = sha256(Buffer.concat([
+      Buffer.from('person:'), images[0].buffer,
+      Buffer.from('top:'), images[1].buffer,
+      Buffer.from('bottom:'), images[2].buffer
+    ]));
+    const cached = readTryonCache(hash);
+    if (cached) {
+      return sendJson(res, 200, {taskId: createCachedTryonTask(hash, cached.image), cached: true});
+    }
+
+    cleanupTryonTasks();
+    const existingTaskId = tryonByHash.get(hash);
+    if (existingTaskId && tryonTasks.has(existingTaskId)) {
+      return sendJson(res, 200, {taskId: existingTaskId, reused: true});
+    }
+
+    if (!DASHSCOPE_KEY || !tryonReady) {
+      const taskId = 'mock-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      tryonTasks.set(taskId, {id: taskId, hash, status: 'RUNNING', createdAt: Date.now(), mock: true});
+      return sendJson(res, 200, {taskId, fallback: tryonFallbackReason || ''});
+    }
+
+    const active = [...tryonTasks.values()].filter(task => ['PENDING', 'RUNNING'].includes(task.status)).length;
+    if (active >= 1) {
+      return sendJson(res, 429, {error: '已有一个试衣任务在生成，请等它完成后再试'});
+    }
+
+    if (tryonQuotaRemaining() <= 0) {
+      return sendJson(res, 429, {error: '今日 AI 试衣次数已用完，明天再试；已生成的搭配仍可复用'});
+    }
+
+    await reserveTryonQuota();
+    const taskId = 'tryon-' + randomUUID().slice(0, 8);
+    const task = {
+      id: taskId,
+      hash,
+      status: 'RUNNING',
+      createdAt: Date.now(),
+      lastPollAt: 0,
+      dashscopeTaskId: '',
+      image: '',
+      error: ''
+    };
+    tryonTasks.set(taskId, task);
+    tryonByHash.set(hash, taskId);
+    startTryonTask(task, images).catch(error => console.error('[tryon] unhandled', error.message));
+    return sendJson(res, 200, {taskId, model: TRYON_MODEL});
   }
 
   if (pathname.startsWith('/api/tryon/') && req.method === 'GET') {
     const taskId = decodeURIComponent(pathname.slice('/api/tryon/'.length));
-    const startedAt = tasks.get(taskId);
-    if (!startedAt) return sendJson(res, 404, {error: '试衣任务不存在或已过期'});
-    const elapsed = Date.now() - startedAt;
-    if (elapsed < 4000) return sendJson(res, 200, {status: 'RUNNING'});
-    tasks.delete(taskId);
-    return sendJson(res, 200, {status: 'SUCCEEDED', image: '/media/mock-tryon.svg'});
+    const task = tryonTasks.get(taskId);
+    if (!task) return sendJson(res, 404, {error: '试衣任务不存在或已过期'});
+
+    if (task.mock) {
+      const elapsed = Date.now() - task.createdAt;
+      if (elapsed < 4000) return sendJson(res, 200, {status: 'RUNNING'});
+      tryonTasks.delete(taskId);
+      return sendJson(res, 200, {status: 'SUCCEEDED', image: '/media/mock-tryon.svg'});
+    }
+
+    const updated = await pollTryonTask(task);
+    if (updated.status === 'SUCCEEDED') {
+      return sendJson(res, 200, {status: 'SUCCEEDED', image: updated.image, cached: taskId.startsWith('cache-')});
+    }
+    if (updated.status === 'FAILED') {
+      return sendJson(res, 200, {status: 'FAILED', error: updated.error || '试衣失败'});
+    }
+    return sendJson(res, 200, {status: updated.status === 'PENDING' ? 'PENDING' : 'RUNNING'});
   }
 
   return sendJson(res, 404, {error: '接口不存在：' + pathname});
@@ -463,6 +1010,15 @@ const server = http.createServer(async (req, res) => {
       return res.end(mockTryonSvg);
     }
 
+    if (pathname.startsWith('/media/results/')) {
+      const name = pathname.slice('/media/results/'.length);
+      if (!/^[a-z0-9._-]+$/i.test(name) || name.startsWith('.')) {
+        return sendJson(res, 404, {error: '图片不存在'});
+      }
+      if (method !== 'GET' && method !== 'HEAD') return sendJson(res, 405, {error: '只支持 GET'});
+      return await serveFile(res, path.join(resultDir, name), method);
+    }
+
     if (method !== 'GET' && method !== 'HEAD') return sendJson(res, 405, {error: '只支持 GET'});
 
     let relative = pathname === '/' ? 'index.html' : pathname.replace(/^\/+/, '');
@@ -495,6 +1051,8 @@ function lanAddresses() {
   return [...new Set(list)];
 }
 
+await initStorage();
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log('衣序演示服务已启动');
   console.log('  本机:   http://127.0.0.1:' + PORT + '/');
@@ -503,7 +1061,11 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('  静态目录: ' + publicDir);
   console.log('  接口: /api/health /api/vision /api/recommend /api/tryon');
   console.log('  AI 识别: ' + (ZHIPU_KEY ? '智谱 glm-4.6v-flash（繁忙自动降级 glm-4v-flash）' : 'Mock（未配置 ZHIPU_API_KEY）'));
-  console.log('  AI 推荐: ' + (ZHIPU_KEY ? RECOMMEND_MODEL + '（失败自动回退规则）' : 'Mock（未配置 ZHIPU_API_KEY）'));
+  console.log('  AI 推荐: ' + (ZHIPU_KEY ? RECOMMEND_MODEL + '（失败自动回退规则）' : '规则推荐（未配置 ZHIPU_API_KEY）'));
+  console.log('  AI 试衣: ' + (DASHSCOPE_KEY && tryonReady
+    ? TRYON_MODEL + '（每日上限 ' + TRYON_DAILY_LIMIT + ' 张，缓存复用）'
+    : 'Mock（' + (tryonFallbackReason || '未配置 DASHSCOPE_API_KEY') + '）'));
+  console.log('  缓存/结果目录: ' + cacheDir + ' / ' + resultDir);
   console.log('  按 Ctrl+C 停止');
 });
 

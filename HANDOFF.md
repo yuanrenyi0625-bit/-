@@ -1,11 +1,11 @@
 # 衣序 YIXU · AI 穿搭库交接文档
 
-更新：2026-12-07
+更新：2026-12-08
 仓库：https://github.com/yuanrenyi0625-bit/-.git
 
 ## 0. 一句话现状
 
-五个页面的前端、衣橱管理、天气、单品识别、风格识别、今日推荐已经能跑；AI 试衣仍是 Mock。课程展示时可以直接打开 `http://YUANYI.local:8000/`，但要在讲解时说清楚哪些是真实模型、哪些是示例流程。
+五个页面的前端、衣橱管理、天气、单品识别、风格识别、今日推荐已经能跑；AI 试衣后端也已经接上真实百炼异步接口、结果落盘和缓存，但当前账号/业务空间没有开通 `aitryon-plus`，实测返回 `Model not exist.`，所以运行时自动回退示例图。课程展示时打开 `http://YUANYI.local:8000/`，讲解时说明“识别和推荐是真实模型，试衣当前是示例回退”，并打开 `/api/health` 佐证。
 
 ## 1. Mock 是什么（先看这一节）
 
@@ -17,7 +17,7 @@
 
 | 接口 | 当前行为 | 说明 |
 |---|---|---|
-| `POST /api/tryon` | 返回 `mock-...` 任务号，等 4 秒后返回固定 SVG `/media/mock-tryon.svg` | 仍是 Mock；真实行为是调百炼 `aitryon-plus` 生成真人上身图（尚未接） |
+| `POST /api/tryon` | 优先调百炼 `aitryon-plus`：临时上传三张图 → 创建异步任务 → 轮询 → 下载结果到 `data/results/`。启动探测到 `Model not exist.` 时，自动返回 `mock-...` 任务和固定 SVG `/media/mock-tryon.svg` | 真实路径已实现；当前 Key 未开通该模型，所以实际走回退。开通后重启服务即可切换 |
 | `POST /api/vision` | 没配 `ZHIPU_API_KEY` 时返回固定“浅蓝牛津纺衬衫 / 上装 / 雾蓝 / #9eb3c4 / 2 / campus” | 配了 Key 就是真实智谱视觉模型：`glm-4.6v-flash`，繁忙自动降级 `glm-4v-flash` |
 | `POST /api/recommend` | 已接真实：`glm-4v-flash` 从候选里选 3 套并写理由，失败/超时回退规则 | 不再是 Mock；健康检查里 `recommend: "live"` |
 
@@ -35,22 +35,24 @@
   "ai": true,
   "mock": true,
   "mockServices": ["tryon"],
-  "provider": "zhipu+mock",
+  "provider": "zhipu+dashscope",
   "vision": "live",
   "recommend": "live",
-  "tryon": "mock"
+  "tryon": "mock",
+  "tryonFallbackReason": "百炼账号未开通 aitryon-plus，已回退示例图"
 }
 ```
 
 - `vision: "live"`：识别是真实模型。
 - `recommend: "live"`：推荐已接真实文本模型；失败时会回退规则。
 - `mock: true`：还有 Mock 服务；看 `mockServices`，当前只剩试衣是 Mock。
+- `tryonFallbackReason`：试衣为什么回退；如果为空且 `tryon:"live"`，说明启动探测通过。
 
 2. 页面右上角：
    - `联机演示 · 示例`：连上了后端，但还有 Mock 服务（当前就是这个）。
    - `联机演示`：全部真实（目前不会出现）。
    - `本地演示`：没连上后端，走纯前端离线数据。
-   - 注意：前端目前用一个全局 `mock` 标志控制所有“示例”标签。试衣还没接真实，标志只能是 `true`，所以推荐卡片也会跟着显示“AI 推荐 · 示例”。后端 `recommend` 实际已经是 `live`，讲解时按后端状态说明即可；等试衣接完再把标志改为 `false`。
+   - 注意：前端目前用一个全局 `mock` 标志控制所有“示例”标签。只要试衣还是回退状态，标志就是 `true`，推荐卡片也会跟着显示“AI 推荐 · 示例”。后端 `recommend` 实际已经是 `live`，讲解时按 `/api/health` 说明即可；等 `aitryon-plus` 开通、`tryon` 变回 `live`，再把标志改为 `false`。
 
 3. 衣物识别弹窗：
    - “将照片发送给智谱视觉模型……”：真实识别。
@@ -83,7 +85,7 @@
 | 单品识别 | 真实 | `server.mjs` → 智谱 | `glm-4.6v-flash` 主模型，`glm-4v-flash` 备用 |
 | 风格识别 | 真实 | 同上 | 返回 `campus / formal / playful / bold` + 一句说明 |
 | 今日推荐 | 真实（失败回退规则） | `server.mjs /api/recommend` | 规则先筛 12 套候选，`glm-4v-flash` 选 3 套写理由；超时/JSON 不合法回退规则 |
-| AI 试衣 | Mock | `server.mjs /api/tryon` | 4 秒后返回固定 SVG，不生成真人图 |
+| AI 试衣 | 已接真实，当前回退 | `server.mjs /api/tryon` | 真实路径：临时上传 → `aitryon-plus` 异步任务 → 轮询 → 保存到 `data/results/`；模型未开通时 4 秒返回固定 SVG |
 | 数字形象 | 真实（示意级） | 前端 SVG `avatarSvg()` | 按身高、肩宽、腰围等画二维比例图，不是照片级 3D |
 | 男女选项 | 未完成 | — | 课程要求里有，当前页面还没有独立男女切换 |
 
@@ -122,9 +124,13 @@ node server\server.mjs
 PORT=8000
 ZHIPU_API_KEY=你的完整Key
 RECOMMEND_MODEL=glm-4v-flash
+DASHSCOPE_API_KEY=你的百炼Key
+DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com
+TRYON_MODEL=aitryon-plus
+TRYON_DAILY_LIMIT=20
 ```
 
-`.env` 已在 `.gitignore` 里，不会进仓库；不要把它复制到 `public/`，也不要把 Key 写进前端。没有 Key 时，识别会走 Mock，推荐会回退规则，页面仍然能演示。
+`.env` 已在 `.gitignore` 里，不会进仓库；不要把它复制到 `public/`，也不要把 Key 写进前端。没有 Key 时，识别会走 Mock，推荐会回退规则，试衣会回退示例图，页面仍然能演示。百炼 Key 必须与**华北2（北京）**业务空间匹配，且模型广场已开通 `aitryon-plus`；否则会返回 `Model not exist.`。`DASHSCOPE_BASE_URL` 用标准 `https://dashscope.aliyuncs.com`，不要填 `ws-....maas.aliyuncs.com` 工作空间地址（实测 403）。
 
 ## 4. 目录结构
 
@@ -136,7 +142,9 @@ RECOMMEND_MODEL=glm-4v-flash
 ├─ server/
 │  └─ server.mjs              Node 零依赖静态服务 + API
 ├─ data/
-│  └─ uploads/                预留上传目录，不对外
+│  ├─ uploads/                预留上传目录，不对外
+│  ├─ cache/                  推荐/识别/试衣缓存与试衣额度（不对外）
+│  └─ results/                真实试衣结果图，经 /media/results/ 提供
 ├─ .env                       真实密钥，绝不提交
 ├─ .env.example               密钥模板
 ├─ .gitignore
@@ -157,10 +165,11 @@ RECOMMEND_MODEL=glm-4v-flash
   "ai": true,
   "mock": true,
   "mockServices": ["tryon"],
-  "provider": "zhipu+mock",
+  "provider": "zhipu+dashscope",
   "vision": "live",
   "recommend": "live",
-  "tryon": "mock"
+  "tryon": "mock",
+  "tryonFallbackReason": "百炼账号未开通 aitryon-plus，已回退示例图"
 }
 ```
 
@@ -232,11 +241,24 @@ RECOMMEND_MODEL=glm-4v-flash
 { "person": "data:image/...", "top": "data:image/...", "bottom": "data:image/..." }
 ```
 
-返回 `{ "taskId": "mock-..." }`；轮询 `GET /api/tryon/:id`，4 秒后返回：
+返回 `{ "taskId": "mock-..." }`（回退）或 `{ "taskId": "tryon-...", "model": "aitryon-plus" }`（真实任务）；轮询 `GET /api/tryon/:id`：
 
 ```json
-{ "status": "SUCCEEDED", "image": "/media/mock-tryon.svg" }
+{ "status": "SUCCEEDED", "image": "/media/results/tryon-xxxx.jpg" }
 ```
+
+真实路径会先把三张 data URL 通过百炼临时上传换成 `oss://`，再创建异步任务，轮询到成功后把图下载到 `data/results/`。相同三张图 30 天内直接复用缓存，不重复扣额度；每日最多 `TRYON_DAILY_LIMIT` 张，同时只允许 1 个活跃任务。失败会退回额度，不会连点就重复烧。
+
+当前 Key 的 `aitryon-plus` 返回 `Model not exist.`，所以接口会回退：返回 `mock-...`，4 秒后给 `/media/mock-tryon.svg`，并在响应里带 `fallback` 原因。
+
+### 缓存、合并与额度
+
+- 推荐：`data/cache/recommend.json`，真实结果 6 小时、规则结果 10 分钟；相同请求第二次直接命中，不再调模型。
+- 识别：`data/cache/vision.json`，7 天，最多 80 条；按图片 SHA-256 命中。
+- 试衣：`data/cache/tryon.json`，30 天，最多 60 条；相同三张图直接复用结果。
+- 额度：`data/cache/usage.json` 按天记录已用张数，失败/模型不存在会退回。
+- 合并：同一推荐或识别请求并发进来时只打一次模型，其余请求等同一个 Promise。
+- 结果图：真实试衣保存到 `data/results/`，通过 `/media/results/<文件名>` 访问；`.gitignore` 已忽略 `data/cache/`、`data/results/`。
 
 ## 6. 真实识别是怎么接的
 
@@ -255,19 +277,20 @@ RECOMMEND_MODEL=glm-4v-flash
 ### 已知问题
 
 - 今日推荐已接 `glm-4v-flash`，但免费池偶尔会 `fetch failed` 或超时；服务端会回退规则，页面仍出 3 套，只是理由变成规则文案。
-- AI 试衣是 Mock，固定 SVG 不是真人上身图。
+- AI 试衣真实路径已接，但当前 Key/业务空间未开通 `aitryon-plus`，实测 `Model not exist.`；服务启动探测后自动回退示例 SVG，不会继续重复请求。
+- 开通入口：百炼控制台 → 模型广场 → 搜 `aitryon-plus` → 开通/申请免费额度；同时确认 API Key 的可访问模型范围包含试衣，地域为华北2（北京）。开通后重启 `node server/server.mjs`，`/api/health` 的 `tryon` 应变回 `live`。
 - 页面还没有男女选项。
 - 数字形象是二维 SVG 比例示意，手部细节是示意级，不要承诺照片级效果。
-- 真实试衣需要公网可访问的图片 URL；当前局域网地址百炼访问不到，需要图床或 OSS。
+- 真实试衣不再依赖本地公网 URL：后端用百炼临时上传，把三张图换成 `oss://` 再提交；校园网访问 OSS 偶尔会超时，代码会把额度退回。
 - 智谱免费视觉模型高峰期会 429；代码已做降级，但演示前仍要提前试一次。
 - 校园网 IP 会变，优先记 `YUANYI.local`。
 - Key 曾在聊天中出现，正式提交或公开展示前建议去智谱后台重置，再把新 Key 填进 `.env`。
 
 ### 建议优先级
 
-1. **P0**：保证“上传照片 → 真实识别回填 → 保存 → 真实推荐 → 试衣示例”全流程稳定，彩排 3 次。
+1. **P0**：保证“上传照片 → 真实识别回填 → 保存 → 真实推荐 → 试衣回退示例”全流程稳定，彩排 3 次。
 2. **P1**：补男女选项，至少让数字形象的肩宽、胸围、腰围、臀围有几组预设。
-3. **P2**：真实试衣。要么接百炼 `aitryon-plus` + 公网图片，要么提前生成 3 套缓存图，展示时直接展示缓存，避免现场等 90 秒。
+3. **P2**：去百炼模型广场开通 `aitryon-plus`（华北2北京），确认 Key 的可访问模型范围包含试衣；重启后看 `/api/health` 是否 `tryon:"live"`。未开通前不要反复点真实试衣，避免白白等待。
 
 ## 8. 演示前检查清单
 
@@ -277,11 +300,11 @@ RECOMMEND_MODEL=glm-4v-flash
 - [ ] 上传一张衣服照片，点“AI 识别”，名称、类别、颜色、色号、厚薄、风格能回填。
 - [ ] 保存后刷新页面，衣物还在（浏览器本地存储）。
 - [ ] 今日穿搭能出 3 套推荐；正常应看到模型标题和理由，模型繁忙时自动回退规则。
-- [ ] 虚拟试衣间点“生成 AI 试穿图”，约 4 秒出固定 SVG。
+- [ ] 虚拟试衣间点“生成 AI 试穿图”，当前约 4 秒出带“Mock 数据”字样的 SVG；若 `tryon:"live"`，则等真实结果并保存到 `data/results/`。
 - [ ] 手机连同一 Wi-Fi，能打开 `http://YUANYI.local:8000/`；打不开就换当前 IP 再试。
 - [ ] `.env` 没有被提交，`git status` 里看不到它。
-- [ ] 讲解时明确说：识别和推荐是真实模型，试衣是示例流程。
+- [ ] 讲解时明确说：识别和推荐是真实模型；试衣后端已接真实接口，但当前 Key 未开通，所以展示的是回退示例。
 
 ## 9. 给接手人的一句话
 
-先跑起来，再看 `/api/health` 和页面标签，确认哪些是真的；不要把 Mock 当成模型，也不要把示例数据删掉——它是演示失败时的保险。现在真正要补的是试衣，不是再重写一遍页面。
+先跑起来，再看 `/api/health` 和页面标签，确认哪些是真的；不要把 Mock 当成模型，也不要把示例数据删掉——它是演示失败时的保险。现在真正要补的是开通 `aitryon-plus`，不是再重写一遍页面。
