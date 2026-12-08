@@ -34,9 +34,11 @@ const DASHSCOPE_KEY = (process.env.DASHSCOPE_API_KEY || '').trim();
 const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com').trim().replace(/\/+$/, '');
 const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-3.0').trim();
 const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon')).trim();
+const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-3.0').trim();
 const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
-const STYLE_SET = new Set(['campus', 'formal', 'playful', 'bold']);
+const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'street', 'retro', 'avant']);
+const STYLE_ALIASES = {playful: 'romantic', bold: 'avant'};
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -69,13 +71,20 @@ category：只能是 上装、下装、外套、鞋履、配饰 之一
 color：中文颜色，12 字以内
 hex：与颜色最接近的十六进制色值，格式 #RRGGBB
 warmth：1=轻薄，2=适中，3=厚实
-style：只能是 campus、formal、playful、bold 之一
+styles：风格标签数组，1-3 个，只能是 campus、formal、romantic、street、retro、avant 之一
+silhouette：只能是 修身、常规、宽松、廓形 之一
+length：只能是 短款、常规、长款 之一
+material：只能是 棉、牛仔、针织、西装面料、皮革、尼龙、雪纺、其他 之一
+pattern：只能是 纯色、条纹、格纹、印花、拼接、其他 之一
+formality：1-5 的整数，1=最休闲，5=最正式
+boldness：1-5 的整数，1=最低调，5=最张扬
+details：20 字以内，描述领型、袖型、口袋或装饰
 如果图片不是单件服装，按画面主体最接近的类别填写。`;
 
 const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
-style：只能是 campus、formal、playful、bold 之一
-summary：50 字以内，说明配色、版型和搭配要点`;
+style：只能是 campus、formal、romantic、street、retro、avant 之一
+summary：50 字以内，说明配色、版型、材质和搭配要点`;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -138,8 +147,20 @@ function normalizeItem(raw) {
   const color = String(raw.color || '').trim().slice(0, 12) || '未识别';
   const hex = /^#[0-9a-f]{6}$/i.test(String(raw.hex || '')) ? String(raw.hex) : '#cccccc';
   const warmth = [1, 2, 3].includes(Number(raw.warmth)) ? Number(raw.warmth) : 2;
-  const style = STYLE_SET.has(raw.style) ? raw.style : 'campus';
-  return {name, category, color, hex, warmth, style};
+  const rawStyles = Array.isArray(raw.styles) ? raw.styles : [raw.style];
+  const styles = [...new Set(rawStyles
+    .map(value => STYLE_ALIASES[value] || value)
+    .filter(value => STYLE_SET.has(value)))].slice(0, 3);
+  if (!styles.length) styles.push('campus');
+  const pick = (value, options, fallback) => options.includes(value) ? value : fallback;
+  const silhouette = pick(raw.silhouette, ['修身', '常规', '宽松', '廓形'], '常规');
+  const length = pick(raw.length, ['短款', '常规', '长款'], '常规');
+  const material = pick(raw.material, ['棉', '牛仔', '针织', '西装面料', '皮革', '尼龙', '雪纺', '其他'], '其他');
+  const pattern = pick(raw.pattern, ['纯色', '条纹', '格纹', '印花', '拼接', '其他'], '纯色');
+  const formality = Math.min(5, Math.max(1, Math.round(Number(raw.formality) || 3)));
+  const boldness = Math.min(5, Math.max(1, Math.round(Number(raw.boldness) || 2)));
+  const details = String(raw.details || '').trim().slice(0, 30);
+  return {name, category, color, hex, warmth, style: styles[0], styles, silhouette, length, material, pattern, formality, boldness, details};
 }
 
 function friendlyVisionError(error) {
@@ -285,6 +306,8 @@ const visionInFlight = new Map();
 const tryonCache = new Map();
 const tryonTasks = new Map();
 const tryonByHash = new Map();
+const avatarCache = new Map();
+const avatarInFlight = new Map();
 let tryonUsage = {date: '', count: 0};
 let tryonReady = Boolean(DASHSCOPE_KEY);
 let tryonFallbackReason = DASHSCOPE_KEY ? '' : '未配置 DASHSCOPE_API_KEY';
@@ -335,6 +358,11 @@ async function initStorage() {
     if (entry && entry.expiresAt > now) tryonCache.set(key, entry);
   }
 
+  const avatarData = await readCacheFile('avatar.json', {entries: {}});
+  for (const [key, entry] of Object.entries(avatarData.entries || {})) {
+    if (entry && entry.expiresAt > now) avatarCache.set(key, entry);
+  }
+
   const usageData = await readCacheFile('usage.json', {date: '', count: 0});
   tryonUsage = usageData && usageData.date === todayKey()
     ? {date: usageData.date, count: Math.max(0, Number(usageData.count) || 0)}
@@ -358,6 +386,10 @@ function persistTryonCache() {
   return writeCacheFile('tryon.json', {entries: Object.fromEntries(tryonCache)});
 }
 
+function persistAvatarCache() {
+  return writeCacheFile('avatar.json', {entries: Object.fromEntries(avatarCache)});
+}
+
 function persistTryonUsage() {
   return writeCacheFile('usage.json', tryonUsage);
 }
@@ -368,13 +400,14 @@ function pruneCache(cache, max) {
 
 function recommendationCacheKey(body) {
   return JSON.stringify({
+    v: 2,
     style: body.style || '',
     scene: body.scene || '',
     reference: String(body.reference || '').slice(0, 120),
     feels: body.weather && body.weather.feels,
     rain: body.weather && body.weather.rain,
     ids: (body.candidates || []).map(candidate => candidate.id + ':' + candidate.score),
-    items: (body.items || []).map(item => [item.id, item.name, item.color, item.warmth].join(':'))
+    items: (body.items || []).map(item => [item.id, item.name, item.color, item.warmth, (item.styles || []).join('|'), item.silhouette, item.material, item.pattern, item.formality, item.boldness].join(':'))
   });
 }
 
@@ -426,6 +459,22 @@ function writeTryonCache(hash, image) {
   return persistTryonCache();
 }
 
+function readAvatarCache(hash) {
+  const hit = avatarCache.get(hash);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    avatarCache.delete(hash);
+    return null;
+  }
+  return hit;
+}
+
+function writeAvatarCache(hash, image) {
+  avatarCache.set(hash, {image, createdAt: Date.now(), expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000});
+  pruneCache(avatarCache, 20);
+  return persistAvatarCache();
+}
+
 function todayKey() {
   return new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString().slice(0, 10);
 }
@@ -457,7 +506,19 @@ function itemMapOf(body) {
 
 function describeCandidate(candidate, itemMap) {
   const pieces = (candidate.ids || []).map(id => itemMap.get(id)).filter(Boolean);
-  return pieces.map(item => item.category + ':' + item.name + '(' + item.color + '，' + item.warmth + '级)').join('；');
+  return pieces.map(item => {
+    const traits = [
+      item.color,
+      item.material,
+      item.silhouette ? item.silhouette + '版型' : '',
+      item.length && item.length !== '常规' ? item.length : '',
+      item.pattern,
+      Number.isFinite(item.formality) ? '正式度' + item.formality : '',
+      Number.isFinite(item.boldness) ? '张扬度' + item.boldness : '',
+      item.details
+    ].filter(Boolean);
+    return item.category + ':' + item.name + '（' + traits.join('，') + '，' + item.warmth + '级厚薄）';
+  }).join('；');
 }
 
 function ruleRecommendations(body) {
@@ -496,6 +557,7 @@ function recommendationPrompt(body) {
   return [
     '你是穿搭推荐助手。只输出一个 JSON 对象，不要 markdown，不要解释。',
     '从候选搭配中选 3 套最适合的，id 必须来自候选，不得编造衣物或 id。',
+    '优先考虑风格偏好、正式度/版型与场景是否匹配，再看颜色和厚薄；不要只按颜色选。',
     '天气：' + (weatherText || '未知'),
     '场景：' + (body.scene || '日常'),
     '风格：' + (body.style || '当前风格'),
@@ -772,6 +834,109 @@ function tryonOutputImage(output) {
   return '';
 }
 
+async function downloadAvatarResult(url, hash) {
+  const response = await fetchWithTimeout(url, {}, 45000);
+  if (!response.ok) throw new Error('下载形象图片失败 HTTP ' + response.status);
+  const contentType = String(response.headers.get('content-type') || 'image/jpeg').toLowerCase();
+  const ext = contentType.includes('png') ? 'png' : (contentType.includes('webp') ? 'webp' : 'jpg');
+  const filename = 'avatar-' + hash.slice(0, 16) + '-' + Date.now() + '.' + ext;
+  const buffer = Buffer.from(await response.arrayBuffer());
+  if (!buffer.length) throw new Error('形象图片为空');
+  await writeFile(path.join(resultDir, filename), buffer);
+  return '/media/results/' + filename;
+}
+
+function avatarPrompt(profile, hasPhoto, style) {
+  const p = profile || {};
+  const measurements = [
+    '身高 ' + (Number(p.height) || 165) + 'cm',
+    '肩宽 ' + (Number(p.shoulder) || 39) + 'cm',
+    '胸围 ' + (Number(p.chest) || 84) + 'cm',
+    '腰围 ' + (Number(p.waist) || 68) + 'cm',
+    '臀围 ' + (Number(p.hips) || 92) + 'cm'
+  ].join('，');
+  return (hasPhoto
+    ? '参考图是用户的正面全身照。保持参考图人物的脸型、发型、肤色和大致体型比例，不要换人。'
+    : '不要生成真实名人或可识别身份的人脸，使用普通虚构人物。')
+    + '生成一张全身时尚人物插画，用于穿搭 App 的数字形象。人物比例参考：' + measurements + '。'
+    + '正面站立，自然 A-Pose，完整全身，手部完整，浅灰纯色背景，柔和棚拍光，不要文字、水印、logo。'
+    + '服装为简洁中性基础款，整体风格偏' + (style || '清爽学院') + '。';
+}
+
+async function generateAvatarImage(body) {
+  if (!DASHSCOPE_KEY) throw Object.assign(new Error('未配置百炼 Key，暂时不能生成 AI 形象'), {status: 503});
+  const rawProfile = body.profile || {};
+  const profile = {
+    height: Number(rawProfile.height) || 165,
+    shoulder: Number(rawProfile.shoulder) || 39,
+    chest: Number(rawProfile.chest) || 84,
+    waist: Number(rawProfile.waist) || 68,
+    hips: Number(rawProfile.hips) || 92
+  };
+  let photo = null;
+  if (body.photo) {
+    photo = parseImageDataUrl(body.photo);
+    if (!photo) throw Object.assign(new Error('形象参考图格式不支持'), {status: 400});
+  }
+  const style = String(body.style || '').trim().slice(0, 20);
+  const hash = sha256(JSON.stringify({profile, photo: photo ? sha256(photo.buffer) : '', style}));
+  const cached = readAvatarCache(hash);
+  if (cached) return {image: cached.image, source: 'cache', cached: true};
+  if (avatarInFlight.has(hash)) return avatarInFlight.get(hash);
+
+  const task = (async () => {
+    const content = [];
+    if (photo) content.push({image: imageDataUrl(photo)});
+    content.push({text: avatarPrompt(profile, Boolean(photo), style)});
+    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+        'Content-Type': 'application/json',
+        'X-DashScope-Async': 'enable'
+      },
+      body: JSON.stringify({
+        model: AVATAR_MODEL,
+        input: {messages: [{role: 'user', content}]},
+        parameters: {n: 1, size: '1024*1536', watermark: false, prompt_extend: false}
+      })
+    }, 45000);
+    const text = await response.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    if (!response.ok) throw Object.assign(new Error(data.message || ('创建形象任务失败 HTTP ' + response.status)), {status: response.status});
+    const taskId = data.output && data.output.task_id;
+    if (!taskId) throw new Error('形象接口没有返回 task_id');
+
+    for (let i = 0; i < 30; i++) {
+      await sleep(4000);
+      const resultResponse = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/tasks/' + encodeURIComponent(taskId), {
+        headers: {Authorization: 'Bearer ' + DASHSCOPE_KEY}
+      }, 15000);
+      const resultText = await resultResponse.text();
+      let result = {};
+      try { result = JSON.parse(resultText); } catch {}
+      const output = result.output || {};
+      if (output.task_status === 'SUCCEEDED') {
+        const imageUrl = tryonOutputImage(output);
+        if (!imageUrl) throw new Error('形象任务成功但没有返回图片');
+        const image = await downloadAvatarResult(imageUrl, hash);
+        await writeAvatarCache(hash, image);
+        return {image, source: 'dashscope', cached: false};
+      }
+      if (output.task_status === 'FAILED') throw new Error(output.message || '形象生成失败');
+    }
+    throw new Error('形象生成超时，请稍后重试');
+  })();
+
+  avatarInFlight.set(hash, task);
+  try {
+    return await task;
+  } finally {
+    avatarInFlight.delete(hash);
+  }
+}
+
 async function pollTryonTask(task) {
   if (task.status === 'SUCCEEDED' || task.status === 'FAILED') return task;
   if (!task.dashscopeTaskId) {
@@ -874,6 +1039,7 @@ async function handleApi(req, res, pathname) {
       recommendModel: RECOMMEND_MODEL,
       tryonModel: TRYON_MODEL,
       tryonProvider: TRYON_PROVIDER,
+      avatarModel: AVATAR_MODEL,
       tryonDailyLimit: TRYON_DAILY_LIMIT,
       tryonUsedToday: tryonUsage.date === todayKey() ? tryonUsage.count : 0
     });
@@ -885,7 +1051,7 @@ async function handleApi(req, res, pathname) {
     const kind = body.kind === 'style' ? 'style' : 'item';
     if (!ZHIPU_KEY) return mockVision(res, kind);
 
-    const cacheKey = kind + ':' + sha256(body.image);
+    const cacheKey = kind + ':v2:' + sha256(body.image);
     const cached = readVisionCache(cacheKey);
     if (cached) return sendJson(res, 200, {result: cached.result, source: 'cache', cached: true});
 
@@ -902,7 +1068,7 @@ async function handleApi(req, res, pathname) {
       const prompt = kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
       const data = await callZhipu({
         temperature: 0.1,
-        max_tokens: 500,
+        max_tokens: 900,
         messages: [{
           role: 'user',
           content: [
@@ -978,6 +1144,17 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 200, await task);
     } finally {
       recommendationInFlight.delete(cacheKey);
+    }
+  }
+
+  if (pathname === '/api/avatar' && req.method === 'POST') {
+    const body = await readBody(req);
+    try {
+      const result = await generateAvatarImage(body);
+      return sendJson(res, 200, result);
+    } catch (error) {
+      console.error('[avatar]', error.status || '', error.code || '', error.message);
+      return sendJson(res, error.status || 502, {error: error.status === 503 ? error.message : ('AI 形象生成失败：' + (error.message || '未知错误'))});
     }
   }
 

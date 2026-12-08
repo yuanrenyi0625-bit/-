@@ -84,10 +84,11 @@
 | 衣橱增删改查 | 真实可用 | 前端 IndexedDB / localStorage | 数据在浏览器本地，换电脑或清缓存会丢 |
 | 上传图片与压缩 | 真实可用 | 前端 `imageFile()` | 压缩成 JPEG data URL，再送识别 |
 | 当天天气 | 真实 | 前端调 Open-Meteo | 免费、免 Key；失败回退示例天气 |
-| 单品识别 | 真实 | `server.mjs` → 智谱 | `glm-4.6v-flash` 主模型，`glm-4v-flash` 备用 |
-| 风格识别 | 真实 | 同上 | 返回 `campus / formal / playful / bold` + 一句说明 |
-| 今日推荐 | 真实（失败回退规则） | `server.mjs /api/recommend` | 规则先筛 12 套候选，`glm-4v-flash` 选 3 套写理由；超时/JSON 不合法回退规则 |
-| AI 试衣 | 真实（qwen-image-3.0） | `server.mjs /api/tryon` | 人物/上装/下装三张 data URL + 提示词 → 异步图像编辑 → 轮询 → 保存到 `data/results/`；失败时回退固定 SVG |
+| 单品识别 | 真实 | `server.mjs` → 智谱 | `glm-4.6v-flash` 主模型，`glm-4v-flash` 备用；返回风格多标签、版型、长度、材质、图案、正式度、张扬度、细节 |
+| 风格识别 | 真实 | 同上 | 返回 6 类风格之一 + 配色/版型/材质摘要 |
+| 今日推荐 | 真实（失败回退规则） | `server.mjs /api/recommend` | 规则先筛 12 套候选，`glm-4v-flash` 选 3 套写理由；候选带版型/材质/图案/正式度/张扬度 |
+| AI 试衣 | 真实（qwen-image-3.0） | `server.mjs /api/tryon` | 人物/上装/下装三张 data URL + 提示词 → 异步图像编辑 → 轮询 → 保存到 `data/results/`；推荐后自动给第一套生成一张 |
+| AI 数字形象 | 真实（风格化示意） | `server.mjs /api/avatar` + 前端 | 按五围尺寸生成形象插画，可选参考全身照；同参数缓存；SVG 比例图保留 |
 | 数字形象 | 真实（示意级） | 前端 SVG `avatarSvg()` | 按身高、肩宽、腰围等画二维比例图，不是照片级 3D |
 | 男女选项 | 未完成 | — | 课程要求里有，当前页面还没有独立男女切换 |
 
@@ -220,7 +221,12 @@ TRYON_DAILY_LIMIT=20
 固定枚举：
 
 - `category`：`上装 / 下装 / 外套 / 鞋履 / 配饰`
-- `style`：`campus / formal / playful / bold`
+- `styles`：`campus / formal / romantic / street / retro / avant`（多选，1–3 个）
+- `silhouette`：`修身 / 常规 / 宽松 / 廓形`
+- `length`：`短款 / 常规 / 长款`
+- `material`：`棉 / 牛仔 / 针织 / 西装面料 / 皮革 / 尼龙 / 雪纺 / 其他`
+- `pattern`：`纯色 / 条纹 / 格纹 / 印花 / 拼接 / 其他`
+- `formality` / `boldness`：`1–5`
 - `warmth`：`1 / 2 / 3`
 - `hex`：`#RRGGBB`
 
@@ -265,6 +271,28 @@ TRYON_DAILY_LIMIT=20
 - 合并：同一推荐或识别请求并发进来时只打一次模型，其余请求等同一个 Promise。
 - 结果图：真实试衣保存到 `data/results/`，通过 `/media/results/<文件名>` 访问；`.gitignore` 已忽略 `data/cache/`、`data/results/`。
 
+## 5.5 AI 数字形象
+
+`POST /api/avatar`：
+
+```json
+{
+  "profile": {"height":165,"shoulder":39,"chest":84,"waist":68,"hips":92},
+  "photo": "data:image/... 可选",
+  "style": "清爽学院"
+}
+```
+
+返回：
+
+```json
+{ "image": "/media/results/avatar-xxxx.png", "source": "dashscope", "cached": false }
+```
+
+- 有 photo 时用参考图做图生图，保持脸型、发型和大致体型；没有 photo 时生成虚构人物插画。
+- 生成结果保存在 `data/results/`，按“尺寸 + 照片 + 风格”哈希缓存 30 天，同一套参数不会重复扣图片额度。
+- 这是风格化示意，不是严格人体建模；SVG 比例图继续保留，可随时切回。
+
 ## 6. 真实识别是怎么接的
 
 - 接口：`https://open.bigmodel.cn/api/paas/v4/chat/completions`
@@ -285,7 +313,8 @@ TRYON_DAILY_LIMIT=20
 - AI 试衣已从下线的 `aitryon-plus` 切到 `qwen-image-3.0`，实测约 20 秒出图；它是图像编辑模型，不是专用试衣模型，极少数复杂图案/宽松版型可能不够准，演示前要用实际衣物图试一次。
 - `qwen-image-3.0` 的计费按输出图片像素档位，和旧试衣按张计费不同；不要连续快速点，缓存和每日 20 张限额仍然生效。
 - 页面还没有男女选项。
-- 数字形象是二维 SVG 比例示意，手部细节是示意级，不要承诺照片级效果。
+- 数字形象有两层：SVG 二维比例图用于看尺寸比例；AI 形象按尺寸生成风格化插画，不是照片级 3D，也不能保证肩宽/腿长和真人完全一致。
+- AI 形象每次生成会消耗一张图片额度；代码按尺寸+照片+风格缓存，但仍建议演示前只生成一次，不要连续点。
 - 真实试衣不再依赖公网图片 URL：后端把三张 data URL 直接传给 `qwen-image-3.0`；失败会退回额度。
 - 智谱免费视觉模型高峰期会 429；代码已做降级，但演示前仍要提前试一次。
 - 校园网 IP 会变，优先记 `YUANYI.local`。

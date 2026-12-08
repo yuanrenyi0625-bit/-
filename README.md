@@ -1,12 +1,15 @@
 # 衣序 YIXU · 个人 AI 穿搭库
 
-大模型课程期末展示 Demo。用户可以上传自己的衣物与配饰，管理个人衣橱，按风格、场景和天气查看搭配建议，并用二维数字形象预览上身效果。
+大模型课程期末展示 Demo。用户可以上传自己的衣物与配饰，管理个人衣橱，按风格、场景和天气查看搭配建议，并用二维比例图或 AI 形象预览上身效果。
 
 ## 当前状态
 
-- 真实：五个页面、衣橱增删改查、图片上传压缩、Open-Meteo 实时天气、智谱视觉单品识别与风格识别、今日推荐（失败回退规则）。
-- 已实现真实 AI 试衣后端：百炼 `qwen-image-3.0` 多图试穿、异步轮询、结果落盘、30 天缓存、每日 20 张限额；启动时会探测模型权限。
-- `aitryon-plus` 已于 2026-10-10 下线，模型广场搜不到；当前改用 `qwen-image-3.0` 做“人物图 + 上装图 + 下装图”的图像编辑式试穿，实测可出图。
+- 真实：五个页面、衣橱增删改查、图片压缩与浏览器本地存储、Open-Meteo 实时天气、智谱视觉单品识别与风格识别、今日推荐（失败回退规则）。
+- 单品识别已扩展为结构化特征：风格多标签、版型、长度、材质、图案、正式度、张扬度、细节；推荐提示词会带上这些字段，不再只看名称和颜色。
+- 风格库改为 6 类：清爽学院、极简通勤、温柔知性、街头机能、复古文艺、前卫实验；旧的 `playful/bold` 会自动迁移。
+- 已实现真实 AI 试衣后端：百炼 `qwen-image-3.0` 多图试穿、异步轮询、结果落盘、30 天缓存、每日 20 张限额；推荐生成后会自动为第一套生成一张形象试穿图。
+- AI 数字形象：按身高/肩宽/胸围/腰围/臀围生成形象插画，可选参考全身照；同一尺寸和照片走缓存，不会每次打开都调用。
+- `aitryon-plus` 已于 2026-10-10 下线，模型广场搜不到；当前改用 `qwen-image-3.0`，实测可出图。
 - 模型不可用或网络失败时自动回退示例 SVG，`/api/health` 会显示 `tryon:"mock"` 和 `tryonFallbackReason`，不会反复消耗额度。
 - 未完成：男女选项。
 
@@ -38,6 +41,7 @@ DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com
 TRYON_PROVIDER=qwen-image
 TRYON_MODEL=qwen-image-3.0
 TRYON_DAILY_LIMIT=20
+AVATAR_MODEL=qwen-image-3.0
 ```
 
 `.env` 已被 `.gitignore` 忽略，不会进入仓库。没有 Key 时，识别会回退到 Mock、推荐会回退到本地规则、试衣会回退示例图，页面仍可演示。百炼 Key 需在**华北2（北京）**业务空间创建；当前 `qwen-image-3.0` 已实测可出图。`aitryon-plus` 已下线，不要再填它。
@@ -48,8 +52,8 @@ TRYON_DAILY_LIMIT=20
 public/          前端页面（只暴露这一层）
 server/          Node 零依赖静态服务 + API
 data/uploads/    预留上传目录，不对外
-data/cache/      推荐 / 识别 / 试衣 / 额度缓存（不对外）
-data/results/    真实试衣结果图（通过 /media/results/ 访问）
+data/cache/      推荐 / 识别 / 试衣 / AI 形象 / 额度缓存（不对外）
+data/results/    试衣图和 AI 形象图（通过 /media/results/ 访问）
 HANDOFF.md       交接文档与 Mock 说明
 分工与接口说明.md  A/B 分工、接口契约、API 申请方式
 ```
@@ -60,3 +64,4 @@ HANDOFF.md       交接文档与 Mock 说明
 - `POST /api/vision`（真实智谱识别）
 - `POST /api/recommend`（真实 `glm-4v-flash`，失败回退规则）
 - `POST /api/tryon`（真实 `qwen-image-3.0` 多图试穿；失败回退示例图）
+- `POST /api/avatar`（按尺寸生成 AI 形象，可选参考全身照；同参数走缓存）

@@ -4,6 +4,7 @@ data/uploads/*
 !data/uploads/.gitkeep
 data/cache/
 data/results/
+data/*.log
 *.bak.html
 .DS_Store
 Thumbs.db
