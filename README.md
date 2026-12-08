@@ -5,9 +5,10 @@
 ## 当前状态
 
 - 真实：五个页面、衣橱增删改查、图片上传压缩、Open-Meteo 实时天气、智谱视觉单品识别与风格识别、今日推荐（失败回退规则）。
-- 已实现真实 AI 试衣后端：百炼 `aitryon-plus` 异步任务、临时上传、轮询、结果落盘、30 天缓存、每日 20 张限额；启动时会探测模型权限。
-- 当前这台机器上的百炼 Key 返回 `Model not exist.`，说明账号/业务空间尚未开通 `aitryon-plus`。后端自动回退示例 SVG，`/api/health` 会显示 `tryon:"mock"` 和 `tryonFallbackReason`，不会反复消耗额度。
-- 未完成：男女选项；等 `aitryon-plus` 开通后重启服务即可切换为真实试衣。
+- 已实现真实 AI 试衣后端：百炼 `qwen-image-3.0` 多图试穿、异步轮询、结果落盘、30 天缓存、每日 20 张限额；启动时会探测模型权限。
+- `aitryon-plus` 已于 2026-10-10 下线，模型广场搜不到；当前改用 `qwen-image-3.0` 做“人物图 + 上装图 + 下装图”的图像编辑式试穿，实测可出图。
+- 模型不可用或网络失败时自动回退示例 SVG，`/api/health` 会显示 `tryon:"mock"` 和 `tryonFallbackReason`，不会反复消耗额度。
+- 未完成：男女选项。
 
 Mock 的具体含义、哪些接口是假的、怎么判断，见 [HANDOFF.md](HANDOFF.md) 第 1 节。
 
@@ -34,11 +35,12 @@ ZHIPU_API_KEY=你的完整Key
 RECOMMEND_MODEL=glm-4v-flash
 DASHSCOPE_API_KEY=你的百炼Key
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com
-TRYON_MODEL=aitryon-plus
+TRYON_PROVIDER=qwen-image
+TRYON_MODEL=qwen-image-3.0
 TRYON_DAILY_LIMIT=20
 ```
 
-`.env` 已被 `.gitignore` 忽略，不会进入仓库。没有 Key 时，识别会回退到 Mock、推荐会回退到本地规则、试衣会回退示例图，页面仍可演示。百炼 Key 需在**华北2（北京）**业务空间创建，并在模型广场开通 `aitryon-plus`；否则会返回 `Model not exist.`。
+`.env` 已被 `.gitignore` 忽略，不会进入仓库。没有 Key 时，识别会回退到 Mock、推荐会回退到本地规则、试衣会回退示例图，页面仍可演示。百炼 Key 需在**华北2（北京）**业务空间创建；当前 `qwen-image-3.0` 已实测可出图。`aitryon-plus` 已下线，不要再填它。
 
 ## 目录
 
@@ -57,4 +59,4 @@ HANDOFF.md       交接文档与 Mock 说明
 - `GET /api/health`
 - `POST /api/vision`（真实智谱识别）
 - `POST /api/recommend`（真实 `glm-4v-flash`，失败回退规则）
-- `POST /api/tryon`（优先真实 `aitryon-plus`；模型未开通时回退示例图）
+- `POST /api/tryon`（真实 `qwen-image-3.0` 多图试穿；失败回退示例图）

@@ -32,7 +32,8 @@ const ZHIPU_KEY = (process.env.ZHIPU_API_KEY || '').trim();
 const RECOMMEND_MODEL = (process.env.RECOMMEND_MODEL || 'glm-4v-flash').trim();
 const DASHSCOPE_KEY = (process.env.DASHSCOPE_API_KEY || '').trim();
 const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com').trim().replace(/\/+$/, '');
-const TRYON_MODEL = (process.env.TRYON_MODEL || 'aitryon-plus').trim();
+const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-3.0').trim();
+const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon')).trim();
 const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
 const STYLE_SET = new Set(['campus', 'formal', 'playful', 'bold']);
@@ -101,6 +102,10 @@ function parseImageDataUrl(value) {
   const buffer = Buffer.from(match[2].replace(/\s/g, ''), 'base64');
   if (!buffer.length || buffer.length > 5 * 1024 * 1024) return null;
   return {mime: match[1].toLowerCase(), buffer};
+}
+
+function imageDataUrl(image) {
+  return 'data:' + image.mime + ';base64,' + image.buffer.toString('base64');
 }
 
 function imageExtension(mime) {
@@ -603,15 +608,21 @@ function failTryonTask(task, message) {
 
 async function probeTryonModel() {
   if (!DASHSCOPE_KEY) return {ready: false, reason: '未配置 DASHSCOPE_API_KEY'};
+  const endpoint = TRYON_PROVIDER === 'qwen-image'
+    ? '/api/v1/services/aigc/image-generation/generation'
+    : '/api/v1/services/aigc/image2image/image-synthesis';
+  const payload = TRYON_PROVIDER === 'qwen-image'
+    ? {model: TRYON_MODEL, input: {messages: []}}
+    : {model: TRYON_MODEL, input: {}};
   try {
-    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image2image/image-synthesis', {
+    const response = await fetchWithTimeout(DASHSCOPE_BASE + endpoint, {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + DASHSCOPE_KEY,
         'Content-Type': 'application/json',
         'X-DashScope-Async': 'enable'
       },
-      body: JSON.stringify({model: TRYON_MODEL, input: {}})
+      body: JSON.stringify(payload)
     }, 12000);
     const text = await response.text();
     let data = {};
@@ -633,7 +644,7 @@ async function probeTryonModel() {
   }
 }
 
-async function startTryonTask(task, images) {
+async function startAitryonTask(task, images) {
   let created = false;
   let stage = 'policy';
   try {
@@ -688,6 +699,79 @@ async function startTryonTask(task, images) {
   }
 }
 
+async function startQwenTryonTask(task, images) {
+  let created = false;
+  try {
+    const content = [
+      {image: imageDataUrl(images[0])},
+      {image: imageDataUrl(images[1])},
+      {image: imageDataUrl(images[2])},
+      {text: '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。'}
+    ];
+    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+        'Content-Type': 'application/json',
+        'X-DashScope-Async': 'enable'
+      },
+      body: JSON.stringify({
+        model: TRYON_MODEL,
+        input: {messages: [{role: 'user', content}]},
+        parameters: {
+          n: 1,
+          size: '1024*1536',
+          watermark: false,
+          prompt_extend: false,
+          negative_prompt: '多手、少手、变形、改变人脸、文字、水印'
+        }
+      })
+    }, 45000);
+
+    const text = await response.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    if (!response.ok) {
+      throw Object.assign(new Error(data.message || ('创建试穿任务失败 HTTP ' + response.status)), {
+        status: response.status,
+        code: data.code
+      });
+    }
+    const dashscopeTaskId = data.output && data.output.task_id;
+    if (!dashscopeTaskId) throw new Error('试穿接口没有返回 task_id');
+    created = true;
+    task.dashscopeTaskId = dashscopeTaskId;
+    task.provider = 'qwen-image';
+    task.status = 'RUNNING';
+    console.log('[tryon] created qwen', task.id, dashscopeTaskId, 'remaining=' + tryonQuotaRemaining());
+  } catch (error) {
+    if (!created) await refundTryonQuota();
+    if (!created && (error.status === 404 || /model not exist|not found/i.test(error.message))) {
+      tryonReady = false;
+      tryonFallbackReason = '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图';
+    }
+    failTryonTask(task, friendlyTryonError(error));
+    console.error('[tryon] qwen start failed', error.code || '', error.message, error.cause && error.cause.message || '');
+  }
+}
+
+async function startTryonTask(task, images) {
+  if (TRYON_PROVIDER === 'qwen-image') return startQwenTryonTask(task, images);
+  return startAitryonTask(task, images);
+}
+
+function tryonOutputImage(output) {
+  if (output && output.image_url) return output.image_url;
+  const choices = output && Array.isArray(output.choices) ? output.choices : [];
+  for (const choice of choices) {
+    const content = choice && choice.message && Array.isArray(choice.message.content) ? choice.message.content : [];
+    for (const part of content) {
+      if (part && part.image) return part.image;
+    }
+  }
+  return '';
+}
+
 async function pollTryonTask(task) {
   if (task.status === 'SUCCEEDED' || task.status === 'FAILED') return task;
   if (!task.dashscopeTaskId) {
@@ -718,8 +802,9 @@ async function pollTryonTask(task) {
     const output = data.output || {};
     const status = String(output.task_status || '').toUpperCase();
     if (status === 'SUCCEEDED') {
-      if (!output.image_url) throw new Error('试衣任务成功但没有返回图片');
-      task.image = await downloadTryonResult(output.image_url, task.hash);
+      const imageUrl = tryonOutputImage(output);
+      if (!imageUrl) throw new Error('试衣任务成功但没有返回图片');
+      task.image = await downloadTryonResult(imageUrl, task.hash);
       task.status = 'SUCCEEDED';
       task.finishedAt = Date.now();
       tryonByHash.delete(task.hash);
@@ -788,6 +873,7 @@ async function handleApi(req, res, pathname) {
       tryonFallbackReason,
       recommendModel: RECOMMEND_MODEL,
       tryonModel: TRYON_MODEL,
+      tryonProvider: TRYON_PROVIDER,
       tryonDailyLimit: TRYON_DAILY_LIMIT,
       tryonUsedToday: tryonUsage.date === todayKey() ? tryonUsage.count : 0
     });
