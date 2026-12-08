@@ -4,8 +4,8 @@
 
 ## 当前状态
 
-- 真实：五个页面、衣橱增删改查、图片上传压缩、Open-Meteo 实时天气、智谱视觉单品识别与风格识别。
-- Mock：今日推荐、AI 试衣。接口返回示例数据，页面会标“示例”。
+- 真实：五个页面、衣橱增删改查、图片上传压缩、Open-Meteo 实时天气、智谱视觉单品识别与风格识别、今日推荐（失败回退规则）。
+- Mock：AI 试衣。接口返回示例 SVG，页面会标“示例”。
 - 未完成：男女选项、真实 AI 试衣。
 
 Mock 的具体含义、哪些接口是假的、怎么判断，见 [HANDOFF.md](HANDOFF.md) 第 1 节。
@@ -30,9 +30,10 @@ node server\server.mjs
 ```dotenv
 PORT=8000
 ZHIPU_API_KEY=你的完整Key
+RECOMMEND_MODEL=glm-4v-flash
 ```
 
-`.env` 已被 `.gitignore` 忽略，不会进入仓库。没有 Key 时，识别会自动回退到 Mock，页面仍可演示。
+`.env` 已被 `.gitignore` 忽略，不会进入仓库。没有 Key 时，识别会回退到 Mock、推荐会回退到本地规则，页面仍可演示。
 
 ## 目录
 
@@ -48,5 +49,5 @@ HANDOFF.md       交接文档与 Mock 说明
 
 - `GET /api/health`
 - `POST /api/vision`（真实智谱识别）
-- `POST /api/recommend`（Mock）
+- `POST /api/recommend`（真实 `glm-4v-flash`，失败回退规则）
 - `POST /api/tryon`（Mock）

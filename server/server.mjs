@@ -25,6 +25,7 @@ loadEnv();
 
 const PORT = Number(process.env.PORT || 8000);
 const ZHIPU_KEY = (process.env.ZHIPU_API_KEY || '').trim();
+const RECOMMEND_MODEL = (process.env.RECOMMEND_MODEL || 'glm-4v-flash').trim();
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
 const STYLE_SET = new Set(['campus', 'formal', 'playful', 'bold']);
 const MIME = {
@@ -108,10 +109,10 @@ function friendlyVisionError(error) {
   return '识别失败：' + (message || '未知错误');
 }
 
-async function callZhipu(payload, models, timeout = 45000) {
+async function callZhipu(payload, models, timeout = 45000, maxAttempts = 2) {
   let lastError;
   for (const model of models) {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeout);
       try {
@@ -223,14 +224,133 @@ const mockTryonSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="720" height
 <text x="360" y="975" font-family="Microsoft YaHei, sans-serif" font-size="20" fill="#5d655a" text-anchor="middle">Mock 数据 · 接入真实试衣后替换</text>
 </svg>`;
 
+const recommendationCache = new Map();
+const RECOMMEND_CACHE_TTL = 10 * 60 * 1000;
+
+function recommendationCacheKey(body) {
+  return JSON.stringify({
+    style: body.style || '',
+    scene: body.scene || '',
+    reference: String(body.reference || '').slice(0, 120),
+    feels: body.weather && body.weather.feels,
+    rain: body.weather && body.weather.rain,
+    ids: (body.candidates || []).map(candidate => candidate.id + ':' + candidate.score),
+    items: (body.items || []).map(item => [item.id, item.name, item.color, item.warmth].join(':'))
+  });
+}
+
+function readRecommendationCache(key) {
+  const hit = recommendationCache.get(key);
+  if (!hit) return null;
+  if (Date.now() > hit.expiresAt) {
+    recommendationCache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function writeRecommendationCache(key, value, ttl = RECOMMEND_CACHE_TTL) {
+  recommendationCache.set(key, {expiresAt: Date.now() + ttl, value});
+  if (recommendationCache.size > 40) {
+    recommendationCache.delete(recommendationCache.keys().next().value);
+  }
+}
+
+function itemMapOf(body) {
+  return new Map((Array.isArray(body.items) ? body.items : []).map(item => [item.id, item]));
+}
+
+function describeCandidate(candidate, itemMap) {
+  const pieces = (candidate.ids || []).map(id => itemMap.get(id)).filter(Boolean);
+  return pieces.map(item => item.category + ':' + item.name + '(' + item.color + '，' + item.warmth + '级)').join('；');
+}
+
+function ruleRecommendations(body) {
+  const itemMap = itemMapOf(body);
+  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+  const titles = ['轻松出门', '利落一点', '换个感觉'];
+  return candidates.slice(0, 3).map((candidate, index) => {
+    const pieces = (candidate.ids || []).map(id => itemMap.get(id)).filter(Boolean);
+    const top = pieces.find(item => item.category === '上装');
+    const bottom = pieces.find(item => item.category === '下装');
+    const shoes = pieces.find(item => item.category === '鞋履');
+    const names = [top, bottom, shoes].filter(Boolean).map(item => item.name);
+    const temp = body.weather && Number.isFinite(body.weather.feels) ? body.weather.feels : null;
+    const reason = (names.length
+      ? names.slice(0, 2).join('配') + '，'
+      : '从当前衣橱里选出的组合，')
+      + (temp === null ? '按当前天气' : '参考体感 ' + temp + '°C')
+      + '，适合「' + (body.scene || '日常') + '」的' + (body.style || '当前') + '搭配。';
+    return {
+      id: candidate.id,
+      title: titles[index] || ('搭配 ' + (index + 1)),
+      reason: reason.slice(0, 90)
+    };
+  });
+}
+
+function recommendationPrompt(body) {
+  const itemMap = itemMapOf(body);
+  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+  const weather = body.weather || {};
+  const weatherText = [
+    Number.isFinite(weather.feels) ? '体感 ' + weather.feels + '°C' : '',
+    Number.isFinite(weather.temp) ? '气温 ' + weather.temp + '°C' : '',
+    Number.isFinite(weather.rain) ? '降水概率 ' + weather.rain + '%' : ''
+  ].filter(Boolean).join('，');
+  return [
+    '你是穿搭推荐助手。只输出一个 JSON 对象，不要 markdown，不要解释。',
+    '从候选搭配中选 3 套最适合的，id 必须来自候选，不得编造衣物或 id。',
+    '天气：' + (weatherText || '未知'),
+    '场景：' + (body.scene || '日常'),
+    '风格：' + (body.style || '当前风格'),
+    body.reference ? '参考风格说明：' + String(body.reference).slice(0, 120) : '',
+    '候选搭配：',
+    candidates.map(candidate => '- ' + candidate.id + '：' + describeCandidate(candidate, itemMap)).join('\n'),
+    '输出格式：{"results":[{"id":"候选里的id","title":"短标题","reason":"30字以内理由"}]}'
+  ].filter(Boolean).join('\n');
+}
+
+async function recommendWithModel(body) {
+  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+  const data = await callZhipu({
+    temperature: 0.2,
+    max_tokens: 500,
+    messages: [{role: 'user', content: recommendationPrompt(body)}]
+  }, [RECOMMEND_MODEL], 8000, 2);
+  const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
+  const text = Array.isArray(message.content)
+    ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
+    : (message.content || message.reasoning_content || '');
+  const parsed = extractJson(text);
+  const raw = parsed && Array.isArray(parsed.results) ? parsed.results : [];
+  const byId = new Map(candidates.map(candidate => [candidate.id, candidate]));
+  const seen = new Set();
+  const results = [];
+  for (const item of raw) {
+    const id = String(item && item.id || '');
+    const title = String(item && item.title || '').trim().slice(0, 20);
+    const reason = String(item && item.reason || '').trim().slice(0, 90);
+    if (!byId.has(id) || seen.has(id) || !title || !reason) continue;
+    seen.add(id);
+    results.push({id, title, reason});
+    if (results.length === 3) break;
+  }
+  if (results.length < 3) throw new Error('模型没有返回 3 个有效候选');
+  return {results, source: 'zhipu', model: RECOMMEND_MODEL};
+}
+
 async function handleApi(req, res, pathname) {
   if (pathname === '/api/health') {
     return sendJson(res, 200, {
-      ai: true,
+      ai: Boolean(ZHIPU_KEY),
       mock: true,
-      mockServices: ['recommend', 'tryon'],
-      provider: ZHIPU_KEY ? 'zhipu+mock' : 'mock',
-      vision: ZHIPU_KEY ? 'live' : 'mock'
+      mockServices: ZHIPU_KEY ? ['tryon'] : ['vision', 'tryon'],
+      provider: ZHIPU_KEY ? 'zhipu+mock' : 'rules+mock',
+      vision: ZHIPU_KEY ? 'live' : 'mock',
+      recommend: ZHIPU_KEY ? 'live' : 'rules',
+      tryon: 'mock',
+      recommendModel: RECOMMEND_MODEL
     });
   }
 
@@ -275,19 +395,20 @@ async function handleApi(req, res, pathname) {
     const body = await readBody(req);
     const candidates = Array.isArray(body.candidates) ? body.candidates : [];
     if (!candidates.length) return sendJson(res, 400, {error: '衣橱里还没有足够的单品'});
-    const picked = candidates.slice(0, 3);
-    const style = body.style || '当前风格';
-    const scene = body.scene || '当前场合';
-    const temp = body.weather && Number.isFinite(body.weather.feels) ? body.weather.feels : null;
-    return sendJson(res, 200, {
-      results: picked.map((candidate, index) => ({
-        id: candidate.id,
-        title: lookTitles[index] || ('搭配 ' + (index + 1)),
-        reason: 'Mock 搭配理由：按「' + style + '」和「' + scene + '」从候选组合里选出这一套'
-          + (temp === null ? '' : '，参考体感 ' + temp + '°C')
-          + '。接入真实模型后会替换成更具体的配色与版型说明。'
-      }))
-    });
+    const cacheKey = recommendationCacheKey(body);
+    const cached = readRecommendationCache(cacheKey);
+    if (cached) return sendJson(res, 200, Object.assign({}, cached, {cached: true}));
+
+    let payload;
+    try {
+      if (!ZHIPU_KEY) throw new Error('未配置 ZHIPU_API_KEY');
+      payload = await recommendWithModel(body);
+    } catch (error) {
+      console.error('[recommend]', error.code || '', error.message);
+      payload = {results: ruleRecommendations(body), source: 'rules'};
+    }
+    writeRecommendationCache(cacheKey, payload, payload.source === 'zhipu' ? RECOMMEND_CACHE_TTL : 2 * 60 * 1000);
+    return sendJson(res, 200, payload);
   }
 
   if (pathname === '/api/tryon' && req.method === 'POST') {
@@ -382,6 +503,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('  静态目录: ' + publicDir);
   console.log('  接口: /api/health /api/vision /api/recommend /api/tryon');
   console.log('  AI 识别: ' + (ZHIPU_KEY ? '智谱 glm-4.6v-flash（繁忙自动降级 glm-4v-flash）' : 'Mock（未配置 ZHIPU_API_KEY）'));
+  console.log('  AI 推荐: ' + (ZHIPU_KEY ? RECOMMEND_MODEL + '（失败自动回退规则）' : 'Mock（未配置 ZHIPU_API_KEY）'));
   console.log('  按 Ctrl+C 停止');
 });
 
