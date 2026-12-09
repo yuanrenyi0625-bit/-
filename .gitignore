@@ -8,3 +8,4 @@ data/*.log
 *.bak.html
 .DS_Store
 Thumbs.db
+data/style-photos/

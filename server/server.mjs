@@ -71,7 +71,7 @@ name：中文品名，20 字以内
 category：只能是 上装、下装、外套、鞋履、配饰 之一
 color：中文颜色，12 字以内
 hex：与颜色最接近的十六进制色值，格式 #RRGGBB
-warmth：1=轻薄，2=适中，3=厚实
+warmth：1=轻薄，2=适中，3=厚实，4=羽绒/防寒
 styles：风格标签数组，1-3 个，只能是 campus、formal、romantic、street、retro、avant 之一
 silhouette：只能是 修身、常规、宽松、廓形 之一
 length：只能是 短款、常规、长款 之一
@@ -93,6 +93,7 @@ const OUTFIT_PROMPT = `你是服装档案整理助手。分析这张穿搭图：
 - 同一件衣服只出现一次；不要把左右袖拆成两件；人物在衬衫外叠加外套时，分别列出内搭和外层。
 - 只写清楚可见的单品；看不清就不要猜。
 - name 要具体，例如“白色麻花针织 Polo”“卡其百褶短裙”，不要只写“上衣”“裙子”。
+- warmth 用 1-4：1 轻薄、2 适中、3 厚实、4 羽绒/棉服/防寒；羽绒服和长款棉服填 4。
 - 只有画面确实没有可辨认的上装、下装、外套时才返回 {"items":[]}。`;
 const OUTFIT_EXTRA_PROMPT = `你是服装档案整理助手。分析这张穿搭图：可能是真人全身照，也可能是把衣物平铺在床或地板上的穿搭平铺图。只拆出“鞋履、配饰”两类，最多 5 件。只输出一个 JSON 对象，不要 markdown，不要解释。
 输出格式：
@@ -111,6 +112,13 @@ const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对�
 字段要求：
 style：只能是 campus、formal、romantic、street、retro、avant 之一
 summary：50 字以内，说明配色、版型、材质和搭配要点`;
+const STYLE_CUSTOM_PROMPT = `你是穿搭风格策展助手。分析这张穿搭参考图，为用户生成一个可保存的新风格。只输出一个 JSON 对象，不要 markdown，不要解释。
+字段要求：
+name：4-8 个汉字，像真实流行的风格名，例如“盐系清爽”“冷调机能”“轻法式”“美式复古”；不要直接使用“清爽学院/极简通勤/温柔知性/街头机能/复古文艺/前卫实验”，也不要写“风格一”。
+note：12 字以内，概括这套风格的第一印象。
+summary：60 字以内，说明配色、版型、材质和适合的场景。
+keywords：4-8 个具体关键词，必须能用来匹配衣物名称、颜色、材质或细节，例如“条纹、针织、奶油、百褶、乐福鞋”。
+baseStyle：最接近的预设风格，只能是 campus、formal、romantic、street、retro、avant；无法判断填 none。`;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -244,7 +252,7 @@ function normalizeItem(raw) {
   const category = [...CATEGORY_SET].find(item => categoryText.includes(item)) || '上装';
   const color = String(raw.color || '').trim().slice(0, 12) || '未识别';
   const hex = /^#[0-9a-f]{6}$/i.test(String(raw.hex || '')) ? String(raw.hex) : '#cccccc';
-  const warmth = [1, 2, 3].includes(Number(raw.warmth)) ? Number(raw.warmth) : 2;
+  const warmth = [1, 2, 3, 4].includes(Number(raw.warmth)) ? Number(raw.warmth) : 2;
   const rawStyles = Array.isArray(raw.styles) ? raw.styles : [raw.style];
   const styles = [...new Set(rawStyles
     .map(value => STYLE_ALIASES[value] || value)
@@ -498,6 +506,17 @@ async function detectOutfitWithQwen(image) {
 }
 
 function mockVision(res, kind) {
+  if (kind === 'style-custom') {
+    return sendJson(res, 200, {
+      result: {
+        name: '盐系清爽',
+        note: '干净、轻透、低饱和',
+        summary: '奶油白与浅蓝为主，宽松衬衫配直筒下装，材质轻盈，适合日常上课和周末出门。',
+        keywords: ['奶油', '浅蓝', '衬衫', '直筒', '帆布鞋'],
+        baseStyle: 'campus'
+      }
+    });
+  }
   if (kind === 'style') {
     return sendJson(res, 200, {
       result: {
@@ -679,8 +698,9 @@ function pruneCache(cache, max) {
 
 function recommendationCacheKey(body) {
   return JSON.stringify({
-    v: 3,
+    v: 4,
     style: body.style || '',
+    age: Number(body.age) || 22,
     gender: body.gender || '',
     scene: body.scene || '',
     reference: String(body.reference || '').slice(0, 120),
@@ -838,6 +858,8 @@ function recommendationPrompt(body) {
     '你是穿搭推荐助手。只输出一个 JSON 对象，不要 markdown，不要解释。',
     '从候选搭配中选 3 套最适合的，id 必须来自候选，不得编造衣物或 id。',
     '优先考虑风格偏好、正式度/版型与场景是否匹配，再看颜色和厚薄；不要只按颜色选。',
+    '用户年龄：' + (Number.isFinite(Number(body.age)) ? body.age + ' 岁' : '未提供') + '；整体审美面向 19-35 岁大学生和上班族，避免老气、过度成熟或像校服推销员。',
+    '厚薄与温度是硬约束：体感 8°C 以下不要选短袖/无袖；5°C 以下内搭至少厚实，0°C 以下必须有羽绒/棉服/加厚外套。若候选里出现短袖配羽绒服，不要选。',
     '天气：' + (weatherText || '未知'),
     '用户性别：' + (body.gender === 'male' ? '男性' : '女性') + '，避免推荐明显不符合该性别的单品（例如男性候选里尽量不选裙装）。',
     '场景：' + (body.scene || '日常'),
@@ -1398,10 +1420,10 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/vision' && req.method === 'POST') {
     const body = await readBody(req);
     if (!body.image || typeof body.image !== 'string') return sendJson(res, 400, {error: '请先选择一张照片'});
-    const kind = body.kind === 'style' ? 'style' : (body.kind === 'outfit' ? 'outfit' : 'item');
+    const kind = body.kind === 'style' ? 'style' : body.kind === 'style-custom' ? 'style-custom' : (body.kind === 'outfit' ? 'outfit' : 'item');
     if (!ZHIPU_KEY) return mockVision(res, kind);
 
-    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v11:' : 'v2:') + sha256(body.image);
+    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v11:' : kind === 'style-custom' ? 'style-custom:v3:' : 'v2:') + sha256(body.image);
     const cached = readVisionCache(cacheKey);
     if (cached) return sendJson(res, 200, {result: cached.result, source: 'cache', cached: true});
 
@@ -1461,7 +1483,7 @@ async function handleApi(req, res, pathname) {
         if (!items.length) throw new Error('没有从这张照片里拆出可归档的衣物');
         result = {items};
       } else {
-        const prompt = kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
+        const prompt = kind === 'style' ? STYLE_PROMPT : kind === 'style-custom' ? STYLE_CUSTOM_PROMPT : ITEM_PROMPT;
         const data = await callZhipu({
           temperature: 0.1,
           max_tokens: 900,
@@ -1483,6 +1505,18 @@ async function handleApi(req, res, pathname) {
           const summary = String(parsed.summary || '').trim().slice(0, 200);
           if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
           result = {style: parsed.style, summary};
+        } else if (kind === 'style-custom') {
+          const name = String(parsed.name || '').trim().slice(0, 12);
+          const summary = String(parsed.summary || '').trim().slice(0, 200);
+          const note = String(parsed.note || '').trim().slice(0, 18) || summary.slice(0, 12);
+          const keywords = Array.isArray(parsed.keywords)
+            ? [...new Set(parsed.keywords.map(value => String(value || '').trim()).filter(Boolean))].slice(0, 8)
+            : [];
+          const keywordText = [name, note, summary].join(' ');
+          const keywordBank = ['衬衫','T恤','Polo','针织','开衫','马甲','卫衣','外套','风衣','大衣','羽绒','棉服','西装','夹克','牛仔','工装','半裙','百褶','直筒','阔腿','牛仔裤','运动鞋','帆布鞋','乐福鞋','玛丽珍','靴','条纹','格纹','蕾丝','真丝','灯芯绒','奶油','浅粉','深蓝','藏青','黑色','白色','灰色','驼色','棕色','卡其','银灰','酒红','低饱和'];
+          if (!keywords.length) keywords.push(...keywordBank.filter(keyword => keywordText.includes(keyword)).slice(0, 8));
+          if (!name || !summary) throw new Error('自定义风格结果不完整');
+          result = {name, note, summary, keywords, baseStyle: STYLE_SET.has(parsed.baseStyle) ? parsed.baseStyle : 'campus'};
         } else {
           result = normalizeItem(parsed);
           if (!result) throw new Error('单品结果不完整');
