@@ -151,6 +151,15 @@ dialog::backdrop{background:#20281e99}
 .dialog-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .dialog-title h2{font-size:1.22rem}
 .dialog-actions{justify-content:space-between}
+.outfit-list{display:grid;gap:8px;max-height:43vh;overflow:auto;padding:2px}
+.outfit-row{display:grid;grid-template-columns:24px 72px minmax(0,1fr);gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px;background:#fbfcf7}
+.outfit-row img{width:72px;height:92px;object-fit:contain;border-radius:7px;background:#eef1e6}
+.outfit-toolbar label{white-space:nowrap}
+.outfit-row input[type=text],.outfit-row select{width:100%;border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;font-size:.82rem;background:white;color:var(--ink)}
+.outfit-row .outfit-meta{display:flex;gap:6px;align-items:center;margin-top:4px}
+.outfit-row .outfit-meta select{width:auto;flex:0 0 86px}
+.outfit-row small{display:block;color:var(--sub);font-size:.74rem;margin-top:4px;line-height:1.35}
+.outfit-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
 .empty{background:#f2f4ea;border:1px dashed #cbd2c0;border-radius:10px;padding:18px;line-height:1.55;color:#536048;font-size:.92rem}
 .message{color:#46513e;font-size:.85rem;line-height:1.55;margin-top:8px}
 .message.error{color:#943c30}
@@ -550,13 +559,14 @@ function renderToday(){
 function renderCloset(){
   const names=['全部',...categories];
   const list=state.data.items.filter(item=>state.filter==='全部'||item.category===state.filter);
-  return pageHead('我的衣橱','上传单品照片，补齐分类和标签后加入衣橱。',button('添加衣物','data-action="add"','','plus'))+
+  const actions='<div class="actions">'+button('从全身照添加','data-action="bulk"','ghost','spark')+button('添加衣物','data-action="add"','','plus')+'</div>';
+  return pageHead('我的衣橱','上传单品照片，或从一张全身照拆出整套穿搭。',actions)+
     '<div class="filter" aria-label="筛选衣物">'+names.map(name=>'<button class="pill" data-action="filter" data-category="'+name+'" aria-pressed="'+(name===state.filter)+'">'+name+
     (name==='全部'?' · '+state.data.items.length:'')+'</button>').join('')+'</div>'+
     (list.length?'<div class="wardrobe">'+list.map(i=>'<article class="item-card"><button class="item-image" data-action="edit" data-id="'+safe(i.id)+'" aria-label="编辑 '+safe(i.name)+'">'+piece(i)+'</button>'+
       '<div class="item-body"><h3>'+safe(i.name)+'</h3><div class="item-meta"><span><i style="background:'+color(i.hex)+'"></i>'+safe(i.color)+' · '+safe(i.category)+'</span>'+
       button('编辑','data-action="edit" data-id="'+safe(i.id)+'"','text')+'</div></div></article>').join('')+'</div>':
-      '<div class="empty">这一类还没有衣物。</div>')+'<dialog id="item-dialog"></dialog>';
+      '<div class="empty">这一类还没有衣物。</div>')+'<dialog id="item-dialog"></dialog><dialog id="outfit-dialog"></dialog>';
 }
 function styleReadout(reference){
   if(!reference?.summary) return '';
@@ -777,6 +787,150 @@ function itemDialog(item){
     dialog.close();
     render();
     notice('已移除衣物。');
+  };
+  dialog.showModal();
+}
+function cropImage(dataUrl, box, category){
+  return new Promise((resolve,reject)=>{
+    if(!box || !Number.isFinite(box.x) || !Number.isFinite(box.y) || !Number.isFinite(box.w) || !Number.isFinite(box.h)){
+      const fallback={
+        上装:{x:.2,y:.18,w:.6,h:.4},下装:{x:.2,y:.5,w:.6,h:.46},外套:{x:.12,y:.18,w:.72,h:.46},
+        鞋履:{x:.2,y:.82,w:.6,h:.17},配饰:{x:.25,y:.16,w:.5,h:.5}
+      }[category];
+      if(fallback) box=fallback;
+    }
+    if(!box) return resolve(dataUrl);
+    const img=new Image();
+    img.onload=()=>{
+      const pad=.035;
+      const x=Math.max(0,box.x-pad), y=Math.max(0,box.y-pad);
+      const x2=Math.min(1,box.x+box.w+pad), y2=Math.min(1,box.y+box.h+pad);
+      const sx=Math.round(x*img.naturalWidth), sy=Math.round(y*img.naturalHeight);
+      const sw=Math.max(1,Math.round((x2-x)*img.naturalWidth)), sh=Math.max(1,Math.round((y2-y)*img.naturalHeight));
+      const scale=Math.min(1,720/sw,900/sh);
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(sw*scale));
+      canvas.height=Math.max(1,Math.round(sh*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#ffffff';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,sx,sy,sw,sh,0,0,canvas.width,canvas.height);
+      resolve(canvas.toDataURL('image/jpeg',.84));
+    };
+    img.onerror=()=>reject(new Error('照片裁切失败'));
+    img.src=dataUrl;
+  });
+}
+function outfitDialog(){
+  const dialog=document.querySelector('#outfit-dialog');
+  let photo='', items=[], analyzing=false;
+  dialog.innerHTML='<div class="dialog-content"><div class="dialog-title"><h2>从全身照添加衣物</h2>'+
+    button('关闭','data-close aria-label="关闭"','text','close')+'</div>'+
+    '<p class="hint">上传一张完整全身照，AI 会把上装、下装、外套、鞋履和配饰分别拆出来；你可以勾选后一次加入衣橱。照片只在识别时发送给视觉模型。</p>'+
+    upload('outfit-photo','选择全身照')+
+    '<img class="inline-photo" data-preview hidden alt="全身照预览">'+
+    '<div class="actions">'+button('AI 拆分衣物','data-analyze-outfit','','spark')+'</div>'+
+    '<p class="message" data-feedback aria-live="polite">'+(state.ai?'支持一张照片拆出多件衣物，最多 8 件。':'离线版不能识别，请手动添加衣物。')+'</p>'+
+    '<div class="outfit-toolbar" data-toolbar hidden><label style="display:flex;align-items:center;gap:6px;font-size:.83rem"><input type="checkbox" data-outfit-all checked>全选</label>'+
+    '<button class="btn" type="button" data-outfit-add disabled>加入衣橱</button></div>'+
+    '<div class="outfit-list" data-results></div></div>';
+  const uploadInput=dialog.querySelector('[name="outfit-photo"]');
+  const preview=dialog.querySelector('[data-preview]');
+  const feedback=dialog.querySelector('[data-feedback]');
+  const results=dialog.querySelector('[data-results]');
+  const toolbar=dialog.querySelector('[data-toolbar]');
+  const analyze=dialog.querySelector('[data-analyze-outfit]');
+  const add=dialog.querySelector('[data-outfit-add]');
+  const all=dialog.querySelector('[data-outfit-all]');
+  const sync=()=>{
+    items.forEach((item,index)=>{
+      const name=dialog.querySelector('[data-name="'+index+'"]');
+      const category=dialog.querySelector('[data-cat="'+index+'"]');
+      const pick=dialog.querySelector('[data-pick="'+index+'"]');
+      if(name) item.name=name.value.trim().slice(0,35);
+      if(category) item.category=category.value;
+      if(pick) item.selected=pick.checked;
+    });
+  };
+  const renderItems=()=>{
+    results.innerHTML=items.map((item,index)=>'<div class="outfit-row">'+
+      '<input type="checkbox" data-pick="'+index+'" '+(item.selected?'checked':'')+' aria-label="选择 '+safe(item.name)+'">'+
+      '<img src="'+safe(item.crop||photo)+'" alt="'+safe(item.name)+'">'+
+      '<div><input type="text" data-name="'+index+'" maxlength="35" value="'+safe(item.name)+'" aria-label="衣物名称">'+
+      '<div class="outfit-meta"><select data-cat="'+index+'" aria-label="分类">'+choose(categories,item.category)+'</select>'+
+      '<span style="font-size:.76rem;color:var(--sub)">'+safe(item.color||'未识别')+' · '+safe(item.material||'其他')+'</span></div>'+
+      '<small>'+safe(item.details||'')+(item.box?'':' · 未定位到框，使用整张照片')+'</small></div></div>').join('');
+    const selected=items.filter(item=>item.selected).length;
+    add.textContent='加入衣橱'+(items.length?'（'+selected+'）':'');
+    add.disabled=!selected || analyzing;
+    all.checked=items.length>0 && selected===items.length;
+    toolbar.hidden=!items.length;
+  };
+  dialog.querySelector('[data-close]').onclick=()=>dialog.close();
+  uploadInput.onchange=async()=>{
+    if(!uploadInput.files[0]) return;
+    try{
+      photo=await imageFile(uploadInput.files[0]);
+      preview.src=photo;
+      preview.hidden=false;
+      items=[];
+      results.innerHTML='';
+      toolbar.hidden=true;
+      feedback.textContent='照片已载入，点“AI 拆分衣物”开始识别。';
+    }catch(error){feedback.textContent=error.message;}
+  };
+  analyze.onclick=async()=>{
+    if(!photo){feedback.textContent='请先选择一张全身照。';return;}
+    if(!state.ai){feedback.textContent='当前没有配置视觉模型，请手动添加衣物。';return;}
+    analyzing=true;
+    analyze.disabled=true;
+    add.disabled=true;
+    feedback.textContent='正在拆分整套穿搭，通常需要几秒…';
+    try{
+      const {result}=await api('vision',{kind:'outfit',image:photo},60000);
+      items=(result.items||[]).map(item=>({...item,selected:true,crop:''}));
+      if(!items.length) throw new Error('没有识别到可归档的衣物。');
+      feedback.textContent='已拆出 '+items.length+' 件，正在裁切预览…';
+      await Promise.all(items.map(async item=>{
+        item.crop=await cropImage(photo,item.box,item.category).catch(()=>photo);
+      }));
+      feedback.textContent='勾选要加入衣橱的衣物，名称和分类可以直接修改。';
+      renderItems();
+    }catch(error){feedback.textContent=error.message;}
+    finally{analyzing=false;analyze.disabled=false;renderItems();}
+  };
+  results.addEventListener('change',event=>{
+    if(event.target.matches('[data-pick]')){sync();renderItems();}
+    if(event.target.matches('[data-cat]')){sync();}
+  });
+  results.addEventListener('input',event=>{
+    if(event.target.matches('[data-name]')) sync();
+  });
+  all.onchange=()=>{
+    sync();
+    items.forEach(item=>{item.selected=all.checked;});
+    renderItems();
+  };
+  add.onclick=()=>{
+    sync();
+    const chosen=items.filter(item=>item.selected);
+    if(!chosen.length){feedback.textContent='请至少勾选一件衣物。';return;}
+    if(chosen.some(item=>!item.name)){feedback.textContent='衣物名称不能为空，请补全后再加入。';return;}
+    let added=0;
+    for(const item of chosen){
+      const styles=normalizeStyles(item.styles||item.style);
+      if(!styles.length) styles.push(state.data.style);
+      const {selected,crop,...rest}=item;
+      state.data.items.push({...rest,id:newId(),name:item.name.trim(),styles,tags:styles,style:styles[0],photo:crop||photo});
+      added++;
+    }
+    state.filter='全部';
+    state.tryResult=null;
+    save();
+    refreshLooks();
+    dialog.close();
+    render();
+    notice('已从全身照加入 '+added+' 件衣物。');
   };
   dialog.showModal();
 }
@@ -1017,6 +1171,7 @@ main.addEventListener('click',event=>{
     render();
   }
   if(action==='add'||action==='edit') itemDialog(itemById(id));
+  if(action==='bulk') outfitDialog();
   if(action==='style'){
     changeCondition('style',id);
     render();

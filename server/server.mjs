@@ -32,9 +32,9 @@ const ZHIPU_KEY = (process.env.ZHIPU_API_KEY || '').trim();
 const RECOMMEND_MODEL = (process.env.RECOMMEND_MODEL || 'glm-4v-flash').trim();
 const DASHSCOPE_KEY = (process.env.DASHSCOPE_API_KEY || '').trim();
 const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com').trim().replace(/\/+$/, '');
-const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-3.0').trim();
+const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-3.0-pro').trim();
 const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon')).trim();
-const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-3.0').trim();
+const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-2.1-pro').trim();
 const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
 const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'street', 'retro', 'avant']);
@@ -81,6 +81,16 @@ boldness：1-5 的整数，1=最低调，5=最张扬
 details：20 字以内，描述领型、袖型、口袋或装饰
 如果图片不是单件服装，按画面主体最接近的类别填写。`;
 
+const OUTFIT_PROMPT = `你是服装档案整理助手。分析这张全身穿搭照，把画面里清晰可见、可以单独归档的衣物和配饰拆出来。只输出一个 JSON 对象，不要 markdown，不要解释。
+输出格式：
+{"items":[{"name":"中文品名，20字以内","category":"上装/下装/外套/鞋履/配饰","color":"中文颜色","hex":"#RRGGBB","warmth":1,"styles":["campus"],"silhouette":"常规","length":"常规","material":"棉","pattern":"纯色","formality":3,"boldness":2,"details":"20字以内的领型、袖型、口袋或装饰","box":[300,240,720,600]}]}
+要求：
+- 最多 8 件；按外到内、上到下的顺序。上装、下装、外套、鞋履、配饰都要考虑。
+- box 使用 [x1,y1,x2,y2] 四个 0-1000 的整数，分别表示这件衣物左上角和右下角在整张图上的位置；框住衣服主体，不要包含人脸、头发或大片背景。每个条目都必须有 box，不能省略或写 null；小配饰也要给出一个小框。
+- 同一件衣服只出现一次；不要把左右鞋、左右袖拆成两件。
+- 只写清楚可见的单品；看不清就不要猜。鞋履把一双写成一个条目。
+- name 要具体，例如“灰白细条纹长袖衬衫”“浅蓝做旧阔腿牛仔裤”，不要只写“衬衫”“裤子”。
+- 如果人物在衬衫外叠加了外套，分别列出内搭和外层。`;
 const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
 style：只能是 campus、formal、romantic、street、retro、avant 之一
@@ -138,6 +148,40 @@ function extractJson(text) {
   }
 }
 
+function normalizeBox(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  let x, y, w, h;
+  if (Array.isArray(raw) && raw.length === 4) {
+    [x, y, w, h] = raw.map(Number);
+    if (![x, y, w, h].every(Number.isFinite)) return null;
+    const max = Math.max(Math.abs(x), Math.abs(y), Math.abs(w), Math.abs(h));
+    const scale = max > 1000 ? 0 : (max > 100 ? 1000 : (max > 1 ? 100 : 1));
+    if (!scale) return null;
+    x /= scale; y /= scale; w /= scale; h /= scale;
+    w = w - x;
+    h = h - y;
+  } else {
+    x = Number(raw.x ?? raw.left);
+    y = Number(raw.y ?? raw.top);
+    w = Number(raw.w ?? raw.width);
+    h = Number(raw.h ?? raw.height);
+    if (![x, y, w, h].every(Number.isFinite)) return null;
+    const max = Math.max(Math.abs(x), Math.abs(y), Math.abs(w), Math.abs(h));
+    if (max > 1) {
+      const scale = max <= 100 ? 100 : (max <= 1000 ? 1000 : 0);
+      if (!scale) return null;
+      x /= scale; y /= scale; w /= scale; h /= scale;
+    }
+  }
+  x = Math.min(1, Math.max(0, x));
+  y = Math.min(1, Math.max(0, y));
+  w = Math.min(1 - x, Math.max(0, w));
+  h = Math.min(1 - y, Math.max(0, h));
+  if (w < 0.04 || h < 0.04) return null;
+  const round = value => Math.round(value * 1000) / 1000;
+  return {x: round(x), y: round(y), w: round(w), h: round(h)};
+}
+
 function normalizeItem(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const name = String(raw.name || '').trim().slice(0, 35);
@@ -160,7 +204,24 @@ function normalizeItem(raw) {
   const formality = Math.min(5, Math.max(1, Math.round(Number(raw.formality) || 3)));
   const boldness = Math.min(5, Math.max(1, Math.round(Number(raw.boldness) || 2)));
   const details = String(raw.details || '').trim().slice(0, 30);
-  return {name, category, color, hex, warmth, style: styles[0], styles, silhouette, length, material, pattern, formality, boldness, details};
+  const box = normalizeBox(raw.box || raw.bbox || raw.bounding_box);
+  return {name, category, color, hex, warmth, style: styles[0], styles, silhouette, length, material, pattern, formality, boldness, details, ...(box ? {box} : {})};
+}
+
+function normalizeOutfitItems(raw) {
+  const list = Array.isArray(raw) ? raw : (Array.isArray(raw && raw.items) ? raw.items : []);
+  const seen = new Set();
+  const items = [];
+  for (const entry of list) {
+    const item = normalizeItem(entry);
+    if (!item) continue;
+    const key = item.category + '|' + item.name.replace(/\s+/g, '');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    items.push(item);
+    if (items.length >= 8) break;
+  }
+  return items;
 }
 
 function friendlyVisionError(error) {
@@ -235,6 +296,17 @@ function mockVision(res, kind) {
       result: {
         style: 'campus',
         summary: 'Mock 分析：清爽衬衫配牛仔与帆布鞋，雾蓝和米白为主色，版型偏宽松，适合日常上课。'
+      }
+    });
+  }
+  if (kind === 'outfit') {
+    return sendJson(res, 200, {
+      result: {
+        items: [
+          {name: '浅蓝牛津纺衬衫', category: '上装', color: '雾蓝', hex: '#9eb3c4', warmth: 2, styles: ['campus'], silhouette: '宽松', length: '常规', material: '棉', pattern: '条纹', formality: 3, boldness: 2, details: '翻领单排扣', box: {x: 0.22, y: 0.2, w: 0.58, h: 0.35}},
+          {name: '浅蓝阔腿牛仔裤', category: '下装', color: '浅蓝', hex: '#8da7bd', warmth: 2, styles: ['street'], silhouette: '宽松', length: '长款', material: '牛仔', pattern: '做旧', formality: 2, boldness: 3, details: '阔腿做旧', box: {x: 0.28, y: 0.5, w: 0.46, h: 0.38}},
+          {name: '奶白帆布鞋', category: '鞋履', color: '奶白', hex: '#e5dbc3', warmth: 1, styles: ['campus'], silhouette: '常规', length: '常规', material: '棉', pattern: '纯色', formality: 2, boldness: 1, details: '低帮系带', box: {x: 0.3, y: 0.86, w: 0.4, h: 0.12}}
+        ]
       }
     });
   }
@@ -601,6 +673,9 @@ function friendlyTryonError(error) {
   const message = String(error && error.message || '');
   if (error && error.name === 'AbortError') return '试衣服务响应超时，请稍后重试';
   if (error && error.status === 401) return '百炼 Key 无效或与地域不匹配';
+  if (error && error.status === 403 && (error.code === 'AllocationQuota.FreeTierOnly' || /free quota|quota exhausted/i.test(message))) {
+    return '百炼免费图像额度已用完，请在控制台充值或关闭“仅用免费额度”';
+  }
   if (error && error.status === 403) return '百炼 Key 没有试衣权限，或免费额度已用完';
   if (error && error.status === 429) return '试衣请求太频繁，请稍后再试';
   if (error && error.status === 400) return '图片不符合试衣要求：需要全身正面照、平铺服装，单张 5MB 以内';
@@ -608,8 +683,8 @@ function friendlyTryonError(error) {
   return '试衣失败：' + (message || '未知错误');
 }
 
-async function getDashScopeUploadPolicy() {
-  const url = DASHSCOPE_BASE + '/api/v1/uploads?action=getPolicy&model=' + encodeURIComponent(TRYON_MODEL);
+async function getDashScopeUploadPolicy(model = TRYON_MODEL) {
+  const url = DASHSCOPE_BASE + '/api/v1/uploads?action=getPolicy&model=' + encodeURIComponent(model);
   const response = await fetchWithTimeout(url, {
     headers: {Authorization: 'Bearer ' + DASHSCOPE_KEY}
   }, 15000);
@@ -642,11 +717,19 @@ async function uploadTryonImage(policy, image) {
   const response = await fetchWithTimeout(policy.upload_host, {method: 'POST', body: form}, 30000);
   if (!response.ok) {
     const text = await response.text().catch(() => '');
-    throw Object.assign(new Error('上传试衣图片失败 HTTP ' + response.status + ' ' + text.slice(0, 120)), {
+    throw Object.assign(new Error('上传输入图片失败 HTTP ' + response.status + ' ' + text.slice(0, 120)), {
       status: response.status
     });
   }
   return 'oss://' + key;
+}
+
+async function prepareQwenImageInputs(images, model) {
+  if (!/^qwen-image-2\.0/.test(model)) return images.map(imageDataUrl);
+  const policy = await getDashScopeUploadPolicy(model);
+  const urls = [];
+  for (const image of images) urls.push(await uploadTryonImage(policy, image));
+  return urls;
 }
 
 async function downloadTryonResult(url, hash) {
@@ -670,6 +753,9 @@ function failTryonTask(task, message) {
 
 async function probeTryonModel() {
   if (!DASHSCOPE_KEY) return {ready: false, reason: '未配置 DASHSCOPE_API_KEY'};
+  // qwen 图像模型的空请求也可能创建任务并消耗额度，启动时不再探测；
+  // 真正调用失败时会在 /api/tryon 和 health 里回退并记录原因。
+  if (TRYON_PROVIDER === 'qwen-image') return {ready: true, reason: ''};
   const endpoint = TRYON_PROVIDER === 'qwen-image'
     ? '/api/v1/services/aigc/image-generation/generation'
     : '/api/v1/services/aigc/image2image/image-synthesis';
@@ -698,7 +784,12 @@ async function probeTryonModel() {
       return {ready: false, reason: '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图'};
     }
     if (response.status === 401) return {ready: false, reason: '百炼 API Key 无效，已回退示例图'};
-    if (response.status === 403) return {ready: false, reason: '百炼 API Key 无试衣模型权限，已回退示例图'};
+    if (response.status === 403) {
+      const reason = (data.code === 'AllocationQuota.FreeTierOnly' || /free quota|quota exhausted/i.test(message))
+        ? '百炼免费图像额度已用完，请充值或关闭“仅用免费额度”'
+        : '百炼 API Key 无试衣模型权限，已回退示例图';
+      return {ready: false, reason};
+    }
     return {ready: true, reason: ''};
   } catch (error) {
     console.warn('[tryon] probe unavailable, will try on demand:', error.cause && error.cause.message || error.message);
@@ -756,6 +847,12 @@ async function startAitryonTask(task, images) {
       tryonReady = false;
       tryonFallbackReason = '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图';
     }
+    if (!created && error.status === 403) {
+      tryonReady = false;
+      tryonFallbackReason = (error.code === 'AllocationQuota.FreeTierOnly' || /free quota|quota exhausted/i.test(String(error.message || '')))
+        ? '百炼免费图像额度已用完，请充值或关闭“仅用免费额度”'
+        : '百炼 API Key 无试衣模型权限，已回退示例图';
+    }
     failTryonTask(task, friendlyTryonError(error));
     console.error('[tryon] start failed at', stage, error.code || '', error.message, error.cause && error.cause.message || '');
   }
@@ -764,12 +861,9 @@ async function startAitryonTask(task, images) {
 async function startQwenTryonTask(task, images) {
   let created = false;
   try {
-    const content = [
-      {image: imageDataUrl(images[0])},
-      {image: imageDataUrl(images[1])},
-      {image: imageDataUrl(images[2])},
-      {text: '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。'}
-    ];
+    const imageInputs = await prepareQwenImageInputs(images, TRYON_MODEL);
+    const content = imageInputs.map(image => ({image}));
+    content.push({text: '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。'});
     const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
       method: 'POST',
       headers: {
@@ -811,6 +905,12 @@ async function startQwenTryonTask(task, images) {
     if (!created && (error.status === 404 || /model not exist|not found/i.test(error.message))) {
       tryonReady = false;
       tryonFallbackReason = '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图';
+    }
+    if (!created && error.status === 403) {
+      tryonReady = false;
+      tryonFallbackReason = (error.code === 'AllocationQuota.FreeTierOnly' || /free quota|quota exhausted/i.test(String(error.message || '')))
+        ? '百炼免费图像额度已用完，请充值或关闭“仅用免费额度”'
+        : '百炼 API Key 无试衣模型权限，已回退示例图';
     }
     failTryonTask(task, friendlyTryonError(error));
     console.error('[tryon] qwen start failed', error.code || '', error.message, error.cause && error.cause.message || '');
@@ -879,14 +979,17 @@ async function generateAvatarImage(body) {
     if (!photo) throw Object.assign(new Error('形象参考图格式不支持'), {status: 400});
   }
   const style = String(body.style || '').trim().slice(0, 20);
-  const hash = sha256(JSON.stringify({profile, photo: photo ? sha256(photo.buffer) : '', style}));
+  const hash = sha256(JSON.stringify({model: AVATAR_MODEL, profile, photo: photo ? sha256(photo.buffer) : '', style}));
   const cached = readAvatarCache(hash);
   if (cached) return {image: cached.image, source: 'cache', cached: true};
   if (avatarInFlight.has(hash)) return avatarInFlight.get(hash);
 
   const task = (async () => {
     const content = [];
-    if (photo) content.push({image: imageDataUrl(photo)});
+    if (photo) {
+      const [photoInput] = await prepareQwenImageInputs([photo], AVATAR_MODEL);
+      content.push({image: photoInput});
+    }
     content.push({text: avatarPrompt(profile, Boolean(photo), style)});
     const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
       method: 'POST',
@@ -1048,10 +1151,10 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/vision' && req.method === 'POST') {
     const body = await readBody(req);
     if (!body.image || typeof body.image !== 'string') return sendJson(res, 400, {error: '请先选择一张照片'});
-    const kind = body.kind === 'style' ? 'style' : 'item';
+    const kind = body.kind === 'style' ? 'style' : (body.kind === 'outfit' ? 'outfit' : 'item');
     if (!ZHIPU_KEY) return mockVision(res, kind);
 
-    const cacheKey = kind + ':v2:' + sha256(body.image);
+    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v3:' : 'v2:') + sha256(body.image);
     const cached = readVisionCache(cacheKey);
     if (cached) return sendJson(res, 200, {result: cached.result, source: 'cache', cached: true});
 
@@ -1065,10 +1168,11 @@ async function handleApi(req, res, pathname) {
     }
 
     const task = (async () => {
-      const prompt = kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
+      const prompt = kind === 'style' ? STYLE_PROMPT : (kind === 'outfit' ? OUTFIT_PROMPT : ITEM_PROMPT);
       const data = await callZhipu({
         temperature: 0.1,
-        max_tokens: 900,
+        max_tokens: kind === 'outfit' ? 1024 : 900,
+        ...(kind === 'outfit' ? {thinking: {type: 'disabled'}} : {}),
         messages: [{
           role: 'user',
           content: [
@@ -1082,13 +1186,20 @@ async function handleApi(req, res, pathname) {
         ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
         : (message.content || message.reasoning_content || '');
       const parsed = extractJson(text);
-      if (!parsed) throw new Error('模型没有返回可用的 JSON');
+      if (!parsed) {
+        console.error('[vision] raw response', String(text).slice(0, 1600));
+        throw new Error('模型没有返回可用的 JSON');
+      }
 
       let result;
       if (kind === 'style') {
         const summary = String(parsed.summary || '').trim().slice(0, 200);
         if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
         result = {style: parsed.style, summary};
+      } else if (kind === 'outfit') {
+        const items = normalizeOutfitItems(parsed);
+        if (!items.length) throw new Error('没有从这张照片里拆出可归档的衣物');
+        result = {items};
       } else {
         result = normalizeItem(parsed);
         if (!result) throw new Error('单品结果不完整');
@@ -1169,6 +1280,7 @@ async function handleApi(req, res, pathname) {
     }
 
     const hash = sha256(Buffer.concat([
+      Buffer.from('model:' + TRYON_MODEL + ';'),
       Buffer.from('person:'), images[0].buffer,
       Buffer.from('top:'), images[1].buffer,
       Buffer.from('bottom:'), images[2].buffer

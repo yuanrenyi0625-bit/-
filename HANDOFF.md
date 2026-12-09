@@ -1,11 +1,11 @@
 # 衣序 YIXU · AI 穿搭库交接文档
 
-更新：2026-12-08
+更新：2026-12-09
 仓库：https://github.com/yuanrenyi0625-bit/-.git
 
 ## 0. 一句话现状
 
-五个页面的前端、衣橱管理、天气、单品识别、风格识别、今日推荐已经能跑；AI 试衣后端已改用百炼 `qwen-image-3.0` 做“人物图 + 上装图 + 下装图”的图像编辑式试穿，实测约 20 秒出图，结果落盘并缓存。旧的 `aitryon-plus` 已于 2026-10-10 下线，模型广场搜不到，不要再按旧文档找它。课程展示时打开 `http://YUANYI.local:8000/`，`/api/health` 正常应显示 `tryon:"live"`。
+五个页面的前端、衣橱管理、天气、单品识别、风格识别、全身照批量拆衣、今日推荐已经能跑；AI 试衣后端已改用百炼 `qwen-image-3.0-pro` 做“人物图 + 上装图 + 下装图”的图像编辑式试穿，实测约 20 秒出图，结果落盘并缓存；AI 数字形象用 `qwen-image-2.1-pro`，同参数缓存。旧的 `aitryon-plus` 已于 2026-10-10 下线，模型广场搜不到，不要再按旧文档找它。课程展示时打开 `http://YUANYI.local:8000/`，`/api/health` 正常应显示 `tryon:"live"`。
 
 ## 1. Mock 是什么（先看这一节）
 
@@ -17,9 +17,10 @@
 
 | 接口 | 当前行为 | 说明 |
 |---|---|---|
-| `POST /api/tryon` | 优先调百炼 `qwen-image-3.0`：把人物、上装、下装三张 data URL 和提示词提交为异步图像编辑任务 → 轮询 → 下载结果到 `data/results/`。模型不可用或调用失败时，自动返回 `mock-...` 任务和固定 SVG `/media/mock-tryon.svg` | 真实路径已实测；`qwen-image-3.0` 在模型广场可选，旧的 `aitryon-plus` 已下线 |
-| `POST /api/vision` | 没配 `ZHIPU_API_KEY` 时返回固定“浅蓝牛津纺衬衫 / 上装 / 雾蓝 / #9eb3c4 / 2 / campus” | 配了 Key 就是真实智谱视觉模型：`glm-4.6v-flash`，繁忙自动降级 `glm-4v-flash` |
+| `POST /api/tryon` | 优先调百炼 `qwen-image-3.0-pro`：把人物、上装、下装三张 data URL 和提示词提交为异步图像编辑任务 → 轮询 → 下载结果到 `data/results/`。模型不可用或调用失败时，自动返回 `mock-...` 任务和固定 SVG `/media/mock-tryon.svg` | 真实路径已实测；`qwen-image-3.0-pro` 在模型广场可选，旧的 `aitryon-plus` 已下线 |
+| `POST /api/vision` | 没配 `ZHIPU_API_KEY` 时返回固定“浅蓝牛津纺衬衫 / 上装 / 雾蓝 / #9eb3c4 / 2 / campus” | 配了 Key 就是真实智谱视觉模型：`glm-4.6v-flash`，繁忙自动降级 `glm-4v-flash`；`kind:"outfit"` 走批量拆衣 |
 | `POST /api/recommend` | 已接真实：`glm-4v-flash` 从候选里选 3 套并写理由，失败/超时回退规则 | 不再是 Mock；健康检查里 `recommend: "live"` |
+| `POST /api/avatar` | 优先调 `qwen-image-2.1-pro`，按五围和可选参考照生成插画；失败回退 SVG 比例图 | 同一人物参数 + 模型名走缓存，换模型不会误用旧图 |
 
 另外两类“示例数据”不是接口 Mock，但演示时也要知道：
 
@@ -40,7 +41,7 @@
   "recommend": "live",
   "tryon": "live",
   "tryonFallbackReason": "",
-  "tryonModel": "qwen-image-3.0",
+  "tryonModel": "qwen-image-3.0-pro",
   "tryonProvider": "qwen-image"
 }
 ```
@@ -49,6 +50,8 @@
 - `recommend: "live"`：推荐已接真实文本模型；失败时会回退规则。
 - `mock: false`：当前没有 Mock 服务；如果试衣失败，`tryon` 会变 `mock`、`mockServices` 会出现 `tryon`。
 - `tryonFallbackReason`：试衣为什么回退；为空且 `tryon:"live"` 说明真实模型可用。
+
+注意：qwen 图像模型不在启动时探测额度，避免空请求也扣额度；`tryon:"live"` 只代表配置可用，免费额度是否还有效要以第一次真实出图为准。当前试衣 `qwen-image-3.0-pro`、形象 `qwen-image-2.1-pro` 各有约 10 张免费额度；`qwen-image-3.0` 已耗尽，`qwen-image-2.0` 虽有 100 张但不接受当前 Base64 输入，`qwen-image-2.1-turbo` 约 4 分钟偏慢。额度有限，演示前先用缓存结果或只跑一次。
 
 2. 页面右上角：
    - `联机演示 · 示例`：连上了后端，但还有 Mock 服务（试衣失败时会出现）。
@@ -87,7 +90,7 @@
 | 单品识别 | 真实 | `server.mjs` → 智谱 | `glm-4.6v-flash` 主模型，`glm-4v-flash` 备用；返回风格多标签、版型、长度、材质、图案、正式度、张扬度、细节 |
 | 风格识别 | 真实 | 同上 | 返回 6 类风格之一 + 配色/版型/材质摘要 |
 | 今日推荐 | 真实（失败回退规则） | `server.mjs /api/recommend` | 规则先筛 12 套候选，`glm-4v-flash` 选 3 套写理由；候选带版型/材质/图案/正式度/张扬度 |
-| AI 试衣 | 真实（qwen-image-3.0） | `server.mjs /api/tryon` | 人物/上装/下装三张 data URL + 提示词 → 异步图像编辑 → 轮询 → 保存到 `data/results/`；推荐后自动给第一套生成一张 |
+| AI 试衣 | 真实（qwen-image-3.0-pro） | `server.mjs /api/tryon` | 人物/上装/下装三张 data URL + 提示词 → 异步图像编辑 → 轮询 → 保存到 `data/results/`；推荐后自动给第一套生成一张 |
 | AI 数字形象 | 真实（风格化示意） | `server.mjs /api/avatar` + 前端 | 按五围尺寸生成形象插画，可选参考全身照；同参数缓存；SVG 比例图保留 |
 | 数字形象 | 真实（示意级） | 前端 SVG `avatarSvg()` | 按身高、肩宽、腰围等画二维比例图，不是照片级 3D |
 | 男女选项 | 未完成 | — | 课程要求里有，当前页面还没有独立男女切换 |
@@ -130,11 +133,11 @@ RECOMMEND_MODEL=glm-4v-flash
 DASHSCOPE_API_KEY=你的百炼Key
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com
 TRYON_PROVIDER=qwen-image
-TRYON_MODEL=qwen-image-3.0
+TRYON_MODEL=qwen-image-3.0-pro
 TRYON_DAILY_LIMIT=20
 ```
 
-`.env` 已在 `.gitignore` 里，不会进仓库；不要把它复制到 `public/`，也不要把 Key 写进前端。没有 Key 时，识别会走 Mock，推荐会回退规则，试衣会回退示例图，页面仍然能演示。百炼 Key 必须与**华北2（北京）**业务空间匹配；当前 `qwen-image-3.0` 已实测可出图。`DASHSCOPE_BASE_URL` 用标准 `https://dashscope.aliyuncs.com`，不要填 `ws-....maas.aliyuncs.com` 工作空间地址（实测 403）。
+`.env` 已在 `.gitignore` 里，不会进仓库；不要把它复制到 `public/`，也不要把 Key 写进前端。没有 Key 时，识别会走 Mock，推荐会回退规则，试衣会回退示例图，页面仍然能演示。百炼 Key 必须与**华北2（北京）**业务空间匹配；当前 `qwen-image-3.0-pro` 已实测可出图。`DASHSCOPE_BASE_URL` 用标准 `https://dashscope.aliyuncs.com`，不要填 `ws-....maas.aliyuncs.com` 工作空间地址（实测 403）。
 
 ## 4. 目录结构
 
@@ -174,7 +177,7 @@ TRYON_DAILY_LIMIT=20
   "recommend": "live",
   "tryon": "live",
   "tryonFallbackReason": "",
-  "tryonModel": "qwen-image-3.0",
+  "tryonModel": "qwen-image-3.0-pro",
   "tryonProvider": "qwen-image"
 }
 ```
@@ -218,6 +221,35 @@ TRYON_DAILY_LIMIT=20
 }
 ```
 
+### 全身照批量拆衣（`kind: "outfit"`）
+
+衣橱页“从全身照添加”只调一次 `/api/vision`，`kind` 传 `outfit`：
+
+```json
+{
+  "result": {
+    "items": [
+      {
+        "name": "灰白细条纹长袖衬衫",
+        "category": "上装",
+        "color": "灰白",
+        "hex": "#D8D8D2",
+        "warmth": 2,
+        "styles": ["campus", "retro"],
+        "box": { "x": 0.3, "y": 0.232, "w": 0.372, "h": 0.358 }
+      }
+    ]
+  },
+  "source": "zhipu"
+}
+```
+
+- 最多 8 件，按外到内、上到下；同一件只出现一次，鞋履一双算一件。
+- `box` 是 0–1000 的归一化坐标 `[x1,y1,x2,y2]`，也接受 `{x,y,w,h}`；后端统一转成 `{x,y,w,h}`（0–1）。
+- 前端用 `cropImage()` 按框裁切，生成列表支持勾选、改名、改分类、全选，确认后一次性写入 `state.data.items` 和 IndexedDB。
+- 模型偶尔不给鞋履/配饰返回有效框，前端按分类回退裁切；配饰回退可能带上半身，属于已知限制。
+- 缓存键 `outfit:v3:<sha256(image)>`；prompt 固定“不要思考”，否则推理文字会截断 JSON。
+
 固定枚举：
 
 - `category`：`上装 / 下装 / 外套 / 鞋履 / 配饰`
@@ -252,15 +284,15 @@ TRYON_DAILY_LIMIT=20
 { "person": "data:image/...", "top": "data:image/...", "bottom": "data:image/..." }
 ```
 
-返回 `{ "taskId": "mock-..." }`（回退）或 `{ "taskId": "tryon-...", "model": "qwen-image-3.0" }`（真实任务）；轮询 `GET /api/tryon/:id`：
+返回 `{ "taskId": "mock-..." }`（回退）或 `{ "taskId": "tryon-...", "model": "qwen-image-3.0-pro" }`（真实任务）；轮询 `GET /api/tryon/:id`：
 
 ```json
 { "status": "SUCCEEDED", "image": "/media/results/tryon-xxxx.png" }
 ```
 
-真实路径把三张 data URL 直接放进 `qwen-image-3.0` 的异步图像编辑请求，提示词要求保留图1人物、换上图2上装和图3下装；轮询到成功后把图下载到 `data/results/`。相同三张图 30 天内直接复用缓存，不重复扣额度；每日最多 `TRYON_DAILY_LIMIT` 张，同时只允许 1 个活跃任务。失败会退回额度，不会连点就重复烧。
+真实路径把三张 data URL 直接放进 `qwen-image-3.0-pro` 的异步图像编辑请求，提示词要求保留图1人物、换上图2上装和图3下装；轮询到成功后把图下载到 `data/results/`。相同三张图 30 天内直接复用缓存，不重复扣额度；每日最多 `TRYON_DAILY_LIMIT` 张，同时只允许 1 个活跃任务。失败会退回额度，不会连点就重复烧。
 
-当前 `qwen-image-3.0` 已实测能出图（约 20 秒）。如果模型不可用或请求失败，接口会回退：返回 `mock-...`，4 秒后给 `/media/mock-tryon.svg`，并在响应里带 `fallback` 原因。
+当前 `qwen-image-3.0-pro` 已实测能出图（约 20 秒）。如果模型不可用或请求失败，接口会回退：返回 `mock-...`，4 秒后给 `/media/mock-tryon.svg`，并在响应里带 `fallback` 原因。
 
 ### 缓存、合并与额度
 
@@ -290,7 +322,7 @@ TRYON_DAILY_LIMIT=20
 ```
 
 - 有 photo 时用参考图做图生图，保持脸型、发型和大致体型；没有 photo 时生成虚构人物插画。
-- 生成结果保存在 `data/results/`，按“尺寸 + 照片 + 风格”哈希缓存 30 天，同一套参数不会重复扣图片额度。
+- 生成结果保存在 `data/results/`，按“模型 + 尺寸 + 照片 + 风格”哈希缓存 30 天，同一套参数不会重复扣图片额度；换 `AVATAR_MODEL` 会生成新图，不会误用旧模型结果。
 - 这是风格化示意，不是严格人体建模；SVG 比例图继续保留，可随时切回。
 
 ## 6. 真实识别是怎么接的
@@ -310,12 +342,14 @@ TRYON_DAILY_LIMIT=20
 ### 已知问题
 
 - 今日推荐已接 `glm-4v-flash`，但免费池偶尔会 `fetch failed` 或超时；服务端会回退规则，页面仍出 3 套，只是理由变成规则文案。
-- AI 试衣已从下线的 `aitryon-plus` 切到 `qwen-image-3.0`，实测约 20 秒出图；它是图像编辑模型，不是专用试衣模型，极少数复杂图案/宽松版型可能不够准，演示前要用实际衣物图试一次。
-- `qwen-image-3.0` 的计费按输出图片像素档位，和旧试衣按张计费不同；不要连续快速点，缓存和每日 20 张限额仍然生效。
+- AI 试衣已从下线的 `aitryon-plus` 切到 `qwen-image-3.0-pro`，实测约 20 秒出图；它是图像编辑模型，不是专用试衣模型，极少数复杂图案/宽松版型可能不够准，演示前要用实际衣物图试一次。
+- `qwen-image-3.0-pro` 的计费按输出图片像素档位，和旧试衣按张计费不同；不要连续快速点，缓存和每日 20 张限额仍然生效。
 - 页面还没有男女选项。
 - 数字形象有两层：SVG 二维比例图用于看尺寸比例；AI 形象按尺寸生成风格化插画，不是照片级 3D，也不能保证肩宽/腿长和真人完全一致。
-- AI 形象每次生成会消耗一张图片额度；代码按尺寸+照片+风格缓存，但仍建议演示前只生成一次，不要连续点。
-- 真实试衣不再依赖公网图片 URL：后端把三张 data URL 直接传给 `qwen-image-3.0`；失败会退回额度。
+- AI 形象每次生成会消耗一张图片额度；代码按“模型+尺寸+照片+风格”缓存，建议演示前只生成一次，不要连续点。`qwen-image-2.1-pro` 速度可能慢于 3.0-pro，形象是一次性生成，可以接受；若嫌慢可临时改回 `qwen-image-3.0-pro`，但会和试衣共用 10 张额度。
+- 批量拆衣一次最多 8 件；鞋履、颈链等小件经常拿不到有效框，前端会按分类回退裁切，配饰可能带进上半身。演示时优先展示上装/下装的拆分结果。
+- 批量拆衣默认关闭思考；如果重新打开 `thinking`，推理文字会把 JSON 截断，表现为“模型没有返回可用的 JSON”。
+- 真实试衣不再依赖公网图片 URL：后端把三张 data URL 直接传给 `qwen-image-3.0-pro`；失败会退回额度。
 - 智谱免费视觉模型高峰期会 429；代码已做降级，但演示前仍要提前试一次。
 - 校园网 IP 会变，优先记 `YUANYI.local`。
 - Key 曾在聊天中出现，正式提交或公开展示前建议去智谱后台重置，再把新 Key 填进 `.env`。
@@ -324,7 +358,7 @@ TRYON_DAILY_LIMIT=20
 
 1. **P0**：保证“上传照片 → 真实识别回填 → 保存 → 真实推荐 → 真实试衣”全流程稳定，彩排 3 次。
 2. **P1**：补男女选项，至少让数字形象的肩宽、胸围、腰围、臀围有几组预设。
-3. **P2**：如果 `qwen-image-3.0` 对某些衣物效果不稳，考虑 `qwen-image-3.0-pro` 或 Aidge 的 `AiTryOn` 专用试穿接口；后者需要单独开通电商经营助手，不要和百炼 Key 混用。
+3. **P2**：如果 `qwen-image-3.0-pro` 对某些衣物效果不稳，可试 `qwen-image-2.1-pro`（免费额度另算，速度更慢）或 Aidge 的 `AiTryOn` 专用试穿接口；后者需要单独开通电商经营助手，不要和百炼 Key 混用。
 
 ## 8. 演示前检查清单
 
@@ -332,13 +366,14 @@ TRYON_DAILY_LIMIT=20
 - [ ] `http://YUANYI.local:8000/api/health` 返回 `vision: "live"`、`recommend: "live"`、`tryon: "live"`。
 - [ ] 打开 `http://YUANYI.local:8000/`，右上角显示“联机演示”。
 - [ ] 上传一张衣服照片，点“AI 识别”，名称、类别、颜色、色号、厚薄、风格能回填。
+- [ ] 衣橱点“从全身照添加”，上传一张全身穿搭照，能看到多件结果、可勾选改名，加入后刷新仍在。
 - [ ] 保存后刷新页面，衣物还在（浏览器本地存储）。
 - [ ] 今日穿搭能出 3 套推荐；正常应看到模型标题和理由，模型繁忙时自动回退规则。
 - [ ] 虚拟试衣间点“生成 AI 试穿图”，等约 20 秒出真实结果并保存到 `data/results/`；失败时才出现带“Mock 数据”字样的 SVG。
 - [ ] 手机连同一 Wi-Fi，能打开 `http://YUANYI.local:8000/`；打不开就换当前 IP 再试。
 - [ ] `.env` 没有被提交，`git status` 里看不到它。
-- [ ] 讲解时明确说：识别、推荐、试衣都已是真实模型；旧 `aitryon-plus` 已下线，现在用 `qwen-image-3.0` 做多图试穿。
+- [ ] 讲解时明确说：识别、推荐、试衣、AI 形象都已是真实模型；旧 `aitryon-plus` 已下线，现在试衣用 `qwen-image-3.0-pro`，形象用 `qwen-image-2.1-pro`；全身照拆衣是文字模型 + 框选坐标，不是把图片存进标签。
 
 ## 9. 给接手人的一句话
 
-先跑起来，再看 `/api/health` 和页面标签，确认哪些是真的；不要把 Mock 当成模型，也不要把示例数据删掉——它是演示失败时的保险。旧的 `aitryon-plus` 不要再找，当前真实试衣走 `qwen-image-3.0`。
+先跑起来，再看 `/api/health` 和页面标签，确认哪些是真的；不要把 Mock 当成模型，也不要把示例数据删掉——它是演示失败时的保险。旧的 `aitryon-plus` 不要再找，当前真实试衣走 `qwen-image-3.0-pro`。
