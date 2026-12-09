@@ -257,131 +257,24 @@ const seedMeta = {
   chunkyBoots:{silhouette:'廓形',length:'常规',material:'皮革',pattern:'纯色',formality:2,boldness:4,details:'厚底切尔西'},
   maryJane:{silhouette:'修身',length:'常规',material:'皮革',pattern:'纯色',formality:3,boldness:2,details:'圆头一字带'}
 };
-const seedArt = {
-  varsity:['jacket','#26334d','#e7dfcd','varsity'],
-  pleat:['skirt','#7e8178','#d9d6c8','pleated'],
-  dbblazer:['jacket','#3f4247','#c9c4b8','double'],
-  poplin:['top','#f2f0e8','#b9b6a9','shirt'],
-  silkblouse:['top','#d8b7b0','#a9827d','blouse'],
-  laceSkirt:['skirt','#e8ddc8','#bda98b','lace'],
-  cargo:['pants','#2b2c2b','#6e7068','cargo'],
-  hoodie:['top','#8b8d88','#5f625d','hoodie'],
-  plaidBlazer:['jacket','#7a5a3c','#3d2d21','plaid'],
-  corduroyShirt:['top','#6e2f34','#3d1f22','corduroy'],
-  asymJacket:['jacket','#1e1f22','#77756e','asym'],
-  metalPants:['pants','#9a9a95','#5f615d','metal'],
-  chunkyBoots:['shoes','#242424','#8d8b80','boots'],
-  maryJane:['shoes','#e2d3bd','#8a6f56','mary']
+const seedPhotos = {
+  varsity:'assets/style/varsity.jpg?v=7',
+  pleat:'assets/style/pleat.jpg?v=7',
+  dbblazer:'assets/style/dbblazer.jpg?v=7',
+  poplin:'assets/style/poplin.jpg?v=7',
+  silkblouse:'assets/style/silkblouse.jpg?v=7',
+  laceSkirt:'assets/style/laceSkirt.jpg?v=7',
+  cargo:'assets/style/cargo.jpg?v=7',
+  hoodie:'assets/style/hoodie.jpg?v=7',
+  plaidBlazer:'assets/style/plaidBlazer.jpg?v=7',
+  corduroyShirt:'assets/style/corduroyShirt.jpg?v=7',
+  asymJacket:'assets/style/asymJacket.jpg?v=7',
+  metalPants:'assets/style/metalPants.jpg?v=7',
+  chunkyBoots:'assets/style/chunkyBoots.jpg?v=7',
+  maryJane:'assets/style/maryJane.jpg?v=7'
 };
-function garmentArt(kind, base, accent, variant){
-  let fabric='', fill=base;
-  if(variant==='plaid'){
-    fabric='<pattern id="fabric" width="54" height="54" patternUnits="userSpaceOnUse"><rect width="54" height="54" fill="'+base+'"/><path d="M0 0H54M0 27H54M0 0V54M27 0V54" stroke="'+accent+'" stroke-width="4" opacity=".6"/><path d="M0 13H54M0 40H54M13 0V54M40 0V54" stroke="'+accent+'" stroke-width="1.5" opacity=".35"/></pattern>';
-    fill='url(#fabric)';
-  }else if(variant==='corduroy'){
-    fabric='<pattern id="fabric" width="13" height="13" patternUnits="userSpaceOnUse"><rect width="13" height="13" fill="'+base+'"/><path d="M6 0V13" stroke="'+accent+'" stroke-width="2" opacity=".45"/></pattern>';
-    fill='url(#fabric)';
-  }else if(variant==='metal'){
-    fabric='<linearGradient id="fabric" x1="0" y1="0" x2="1" y2=".2"><stop stop-color="#d7d8d2"/><stop offset=".35" stop-color="'+base+'"/><stop offset=".55" stop-color="#e9e9e2"/><stop offset="1" stop-color="#777973"/></linearGradient>';
-    fill='url(#fabric)';
-  }else if(variant==='lace'){
-    fabric='<pattern id="fabric" width="30" height="30" patternUnits="userSpaceOnUse"><circle cx="15" cy="15" r="8" fill="none" stroke="'+accent+'" stroke-width="1.4" opacity=".55"/><circle cx="15" cy="15" r="2" fill="'+accent+'" opacity=".4"/><path d="M0 15H30M15 0V30" stroke="'+accent+'" stroke-width=".7" opacity=".3"/></pattern>';
-  }
-  let garment='';
-  if(kind==='jacket'){
-    const sleeveFill=variant==='varsity'?accent:fill;
-    const sleeveStroke=variant==='varsity'?'#b8ae98':accent;
-    const lapelFill=variant==='varsity'?base:accent;
-    garment='<path d="M226 220 L178 242 L160 362 L192 374 L216 318" fill="'+sleeveFill+'" stroke="'+sleeveStroke+'" stroke-opacity=".55" stroke-width="2"/>'
-      +'<path d="M374 220 L422 242 L440 362 L408 374 L384 318" fill="'+sleeveFill+'" stroke="'+sleeveStroke+'" stroke-opacity=".55" stroke-width="2"/>'
-      +'<path d="M220 220 Q300 190 380 220 L398 320 L382 552 Q300 574 218 552 L202 320 Z" fill="'+fill+'" stroke="'+accent+'" stroke-opacity=".35" stroke-width="2"/>'
-      +'<path d="M300 194 L256 234 L300 338 L344 234 Z" fill="'+lapelFill+'" opacity=".82"/>'
-      +'<path d="M300 194 L276 226 L300 302 L324 226 Z" fill="#ffffff" opacity=".18"/>'
-      +'<path d="M218 520 Q300 540 382 520" fill="none" stroke="'+accent+'" stroke-opacity=".45" stroke-width="3"/>'
-      +'<path d="M230 330 Q300 352 370 330" fill="none" stroke="'+accent+'" stroke-opacity=".3" stroke-width="2" stroke-dasharray="6 7"/>';
-    if(variant==='double'){
-      garment+='<circle cx="326" cy="360" r="4.5" fill="'+accent+'"/><circle cx="326" cy="408" r="4.5" fill="'+accent+'"/><circle cx="326" cy="456" r="4.5" fill="'+accent+'"/><circle cx="326" cy="504" r="4.5" fill="'+accent+'"/><circle cx="274" cy="360" r="4.5" fill="'+accent+'"/><circle cx="274" cy="408" r="4.5" fill="'+accent+'"/><circle cx="274" cy="456" r="4.5" fill="'+accent+'"/><circle cx="274" cy="504" r="4.5" fill="'+accent+'"/><path d="M226 492h46v34h-46zM328 492h46v34h-46z" fill="none" stroke="'+accent+'" stroke-opacity=".55" stroke-width="2"/>';
-    }else if(variant==='varsity'){
-      garment+='<path d="M250 214 Q300 196 350 214 L342 242 Q300 226 258 242 Z" fill="'+accent+'" opacity=".9"/><path d="M222 526 Q300 548 378 526 L380 552 Q300 574 220 552 Z" fill="'+accent+'" opacity=".85"/><path d="M292 250 V520" stroke="'+accent+'" stroke-width="3" opacity=".6"/><circle cx="300" cy="292" r="5" fill="'+accent+'"/><circle cx="300" cy="340" r="5" fill="'+accent+'"/><circle cx="300" cy="388" r="5" fill="'+accent+'"/><path d="M336 268h44v34h-44z" fill="#f2efe1" opacity=".9"/><path d="M348 278l8-8 8 8-8 8z" fill="'+accent+'"/>';
-    }else if(variant==='plaid'){
-      garment+='<path d="M300 194 L256 234 L300 338 L344 234 Z" fill="'+accent+'" opacity=".55"/><circle cx="318" cy="386" r="4.5" fill="#e6dcc7"/><circle cx="318" cy="442" r="4.5" fill="#e6dcc7"/><path d="M226 500h48v30h-48zM326 500h48v30h-48z" fill="none" stroke="#e6dcc7" stroke-opacity=".4" stroke-width="2"/>';
-    }else if(variant==='asym'){
-      garment+='<path d="M220 220 L300 338 L382 552 L300 574 L218 552 L202 320 Z" fill="'+accent+'" opacity=".28"/><path d="M300 194 L344 234 L300 338 L256 234 Z" fill="'+accent+'" opacity=".75"/><path d="M300 320 L330 552" stroke="#d8d3c5" stroke-width="3" opacity=".65"/><path d="M300 360l10 6-10 6-10-6z" fill="#d8d3c5"/>';
-    }
-  }else if(kind==='top'){
-    const sleeveFill=variant==='corduroy'?fill:base;
-    garment='<path d="M240 228 L200 252 L180 392 L208 402 L228 330" fill="'+sleeveFill+'" stroke="'+accent+'" stroke-opacity=".3" stroke-width="2"/>'
-      +'<path d="M360 228 L400 252 L420 392 L392 402 L372 330" fill="'+sleeveFill+'" stroke="'+accent+'" stroke-opacity=".3" stroke-width="2"/>'
-      +'<path d="M234 226 Q300 204 366 226 L382 322 L372 542 Q300 558 228 542 L218 322 Z" fill="'+fill+'" stroke="'+accent+'" stroke-opacity=".32" stroke-width="2"/>';
-    if(variant==='hoodie'){
-      garment='<path d="M248 224 Q300 152 352 224 L340 268 Q300 240 260 268 Z" fill="'+accent+'" opacity=".8"/>'
-        +garment
-        +'<path d="M252 238 Q300 214 348 238" fill="none" stroke="'+accent+'" stroke-width="4" opacity=".55"/>'
-        +'<path d="M296 250 V370M304 250 V370" stroke="#ece8da" stroke-width="4" stroke-linecap="round"/>'
-        +'<path d="M258 430h84v62h-84z" fill="none" stroke="'+accent+'" stroke-opacity=".55" stroke-width="3"/>'
-        +'<path d="M220 526 Q300 548 380 526 L382 552 Q300 568 218 552 Z" fill="'+accent+'" opacity=".55"/>';
-    }else if(variant==='blouse'){
-      garment+='<path d="M276 222 Q300 250 324 222 L318 242 Q300 260 282 242 Z" fill="'+accent+'" opacity=".8"/>'
-        +'<path d="M286 246 Q300 260 314 246 L306 266 L300 258 L294 266 Z" fill="'+accent+'" opacity=".9"/>'
-        +'<path d="M286 270 Q300 282 314 270" fill="none" stroke="'+accent+'" stroke-width="2" opacity=".5"/>'
-        +'<path d="M232 300 Q300 320 368 300M226 350 Q300 372 374 350" fill="none" stroke="'+accent+'" stroke-width="1.6" opacity=".3"/>';
-    }else{
-      garment+='<path d="M276 220 L300 254 L324 220 L314 208 L300 220 L286 208 Z" fill="'+accent+'" opacity=".9"/>'
-        +'<path d="M294 254h12v270h-12z" fill="#ffffff" opacity=".35"/>'
-        +'<circle cx="300" cy="306" r="4" fill="'+accent+'"/><circle cx="300" cy="356" r="4" fill="'+accent+'"/><circle cx="300" cy="406" r="4" fill="'+accent+'"/><circle cx="300" cy="456" r="4" fill="'+accent+'"/>'
-        +'<path d="M238 300h44v40h-44z" fill="none" stroke="'+accent+'" stroke-opacity=".45" stroke-width="2"/>';
-    }
-  }else if(kind==='pants'){
-    const legWide=variant==='metal';
-    garment='<path d="M222 212 H378 L392 330 L'+(legWide?'380 604 318 604 300 382 282 604 220 604 208 330':'362 590 310 590 300 380 290 590 238 590 208 330')+' Z" fill="'+fill+'" stroke="'+accent+'" stroke-opacity=".35" stroke-width="2"/>'
-      +'<rect x="222" y="212" width="156" height="30" rx="4" fill="'+base+'" stroke="'+accent+'" stroke-opacity=".45" stroke-width="2"/>'
-      +'<path d="M300 244v128" stroke="'+accent+'" stroke-opacity=".5" stroke-width="2"/>'
-      +'<path d="M242 242q14 22 0 36M358 242q-14 22 0 36" fill="none" stroke="'+accent+'" stroke-opacity=".4" stroke-width="2"/>';
-    if(variant==='cargo'){
-      garment+='<path d="M216 350h48v54h-48zM336 350h48v54h-48z" fill="none" stroke="'+accent+'" stroke-opacity=".65" stroke-width="3"/><path d="M216 350h48M336 350h48" stroke="'+accent+'" stroke-width="4" opacity=".5"/><path d="M240 430h20M340 430h20" stroke="'+accent+'" stroke-width="2" stroke-dasharray="4 5" opacity=".5"/>';
-    }else if(variant==='metal'){
-      garment+='<path d="M282 380 L300 382 L318 380" fill="none" stroke="#f1f0e8" stroke-width="2" opacity=".75"/><path d="M230 560h52M318 560h52" stroke="#e7e6df" stroke-width="3" opacity=".55"/>';
-    }
-  }else if(kind==='skirt'){
-    const hem=variant==='lace'?'M218 330 L382 330 L466 584 Q392 610 300 612 Q208 610 134 584 Z':'M218 330 L382 330 L452 596 Q300 620 148 596 Z';
-    garment='<path d="'+hem+'" fill="'+fill+'" stroke="'+accent+'" stroke-opacity=".35" stroke-width="2"/>'
-      +'<rect x="218" y="300" width="164" height="32" rx="4" fill="'+base+'" stroke="'+accent+'" stroke-opacity=".5" stroke-width="2"/>';
-    if(variant==='pleated'){
-      garment+='<path d="M232 332 L206 592M264 332 L250 604M300 332 V614M336 332 L350 604M368 332 L394 592" stroke="'+accent+'" stroke-opacity=".45" stroke-width="2"/>';
-    }else{
-      garment+='<path d="M218 330 L382 330 L466 584 Q392 610 300 612 Q208 610 134 584 Z" fill="url(#fabric)" opacity=".9"/>'
-        +'<path d="M148 596 Q160 612 172 596 Q184 612 196 596 Q208 612 220 596 Q232 612 244 596 Q256 612 268 596 Q280 612 292 596 Q304 612 316 596 Q328 612 340 596 Q352 612 364 596 Q376 612 388 596 Q400 612 412 596 Q424 612 436 596 Q448 612 452 596" fill="none" stroke="'+accent+'" stroke-width="3" opacity=".7"/>';
-    }
-  }else{
-    if(variant==='boots'){
-      garment='<path d="M150 452h60v76l40 12q26 8 38 28l14 24q6 10 6 18v8H150Z" fill="'+base+'" stroke="'+accent+'" stroke-opacity=".4" stroke-width="2"/>'
-        +'<path d="M340 452h60v76l40 12q26 8 38 28l14 24q6 10 6 18v8H340Z" fill="'+base+'" stroke="'+accent+'" stroke-opacity=".4" stroke-width="2"/>'
-        +'<path d="M138 608h186q10 0 10 8v12H138Z" fill="'+accent+'"/><path d="M328 608h186q10 0 10 8v12H328Z" fill="'+accent+'"/>'
-        +'<rect x="138" y="586" width="36" height="32" rx="4" fill="'+accent+'"/><rect x="328" y="586" width="36" height="32" rx="4" fill="'+accent+'"/>'
-        +'<path d="M150 470h60M340 470h60" stroke="#d8d3c4" stroke-width="3" opacity=".65"/>'
-        +'<rect x="254" y="516" width="24" height="58" rx="4" fill="#3a3a35"/><rect x="444" y="516" width="24" height="58" rx="4" fill="#3a3a35"/>'
-        +'<rect x="184" y="442" width="26" height="18" rx="5" fill="'+accent+'"/><rect x="374" y="442" width="26" height="18" rx="5" fill="'+accent+'"/>'
-        +'<path d="M214 590q44 12 82 6M404 590q44 12 82 6" fill="none" stroke="#e8e4d7" stroke-width="2" opacity=".5"/>';
-    }else{
-      garment='<path d="M146 548q0-38 52-38q38 0 64 18l54 12q28 7 28 26v10H146Z" fill="'+base+'" stroke="'+accent+'" stroke-opacity=".4" stroke-width="2"/>'
-        +'<path d="M336 548q0-38 52-38q38 0 64 18l54 12q28 7 28 26v10H336Z" fill="'+base+'" stroke="'+accent+'" stroke-opacity=".4" stroke-width="2"/>'
-        +'<path d="M146 594h198q8 0 8 7v7H146Z" fill="'+accent+'"/><path d="M336 594h198q8 0 8 7v7H336Z" fill="'+accent+'"/>'
-        +'<rect x="154" y="574" width="36" height="20" rx="4" fill="'+accent+'"/><rect x="344" y="574" width="36" height="20" rx="4" fill="'+accent+'"/>'
-        +'<path d="M226 514q34-18 70 0" fill="none" stroke="'+accent+'" stroke-width="8" opacity=".7"/><path d="M416 514q34-18 70 0" fill="none" stroke="'+accent+'" stroke-width="8" opacity=".7"/>'
-        +'<circle cx="296" cy="516" r="4" fill="'+accent+'"/><circle cx="486" cy="516" r="4" fill="'+accent+'"/>'
-        +'<path d="M158 564q54 12 122 2M348 564q54 12 122 2" fill="none" stroke="#f4f0e4" stroke-width="2" opacity=".55"/>';
-    }
-  }
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45 110 690 538">'
-    +'<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fbfaf4"/><stop offset="1" stop-color="#ece9dd"/></linearGradient><filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="12" stdDeviation="12" flood-color="#4c483a" flood-opacity=".16"/></filter>'+fabric+'</defs>'
-    +'<rect x="-100" y="0" width="800" height="720" fill="url(#bg)"/>'
-    +'<ellipse cx="300" cy="632" rx="176" ry="14" fill="#5b5748" opacity=".06"/>'
-    +'<g filter="url(#soft)">'+garment+'</g>'
-    +'</svg>';
-  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
-}
 const seedItems = seeds.map(([id,name,category,color,hex,warmth,tags]) =>
-  ({id,name,category,color,hex,warmth,styles:tags,tags,...(seedMeta[id]||{}),photo:assets[id]||garmentArt(...(seedArt[id]||['top',hex,'#8b877a','shirt']))}));
+  ({id,name,category,color,hex,warmth,styles:tags,tags,...(seedMeta[id]||{}),photo:assets[id]||seedPhotos[id]||''}));
 const seedProfile = {gender:'female', height:165, shoulder:39, chest:84, waist:68, hips:92, photo:''};
 const demoFit = ['tee','jean','canvas'];
 const citySamples = {
@@ -568,8 +461,8 @@ const pages = [
 ];
 const main = document.querySelector('#main');
 const navigation = document.querySelector('#nav');
-const defaults = {items:seedItems, profile:seedProfile, style:'campus', styleRef:null, city:'深圳', scene:'日常上课', fit:demoFit, seedVersion:5};
-const CURATED_SEED_VERSION = 5;
+const defaults = {items:seedItems, profile:seedProfile, style:'campus', styleRef:null, city:'深圳', scene:'日常上课', fit:demoFit, seedVersion:7};
+const CURATED_SEED_VERSION = 7;
 const curatedSeedIds = new Set(['varsity','pleat','dbblazer','poplin','silkblouse','laceSkirt','cargo','hoodie','plaidBlazer','corduroyShirt','asymJacket','metalPants','chunkyBoots','maryJane']);
 const styleIds = styles.map(s=>s.id);
 function normalizeStyles(raw){
@@ -713,8 +606,8 @@ function renderToday(){
 function renderCloset(){
   const names=['全部',...categories];
   const list=state.data.items.filter(item=>state.filter==='全部'||item.category===state.filter);
-  const actions='<div class="actions">'+button('从全身照添加','data-action="bulk"','ghost','spark')+button('添加衣物','data-action="add"','','plus')+'</div>';
-  return pageHead('我的衣橱','上传单品照片，或从一张全身照拆出整套穿搭。',actions)+
+  const actions='<div class="actions">'+button('从穿搭照添加','data-action="bulk"','ghost','spark')+button('添加衣物','data-action="add"','','plus')+'</div>';
+  return pageHead('我的衣橱','上传单品照片，或从一张穿搭照（全身/平铺）拆出整套穿搭。',actions)+
     '<div class="filter" aria-label="筛选衣物">'+names.map(name=>'<button class="pill" data-action="filter" data-category="'+name+'" aria-pressed="'+(name===state.filter)+'">'+name+
     (name==='全部'?' · '+state.data.items.length:'')+'</button>').join('')+'</div>'+
     (list.length?'<div class="wardrobe">'+list.map(i=>'<article class="item-card"><button class="item-image" data-action="edit" data-id="'+safe(i.id)+'" aria-label="编辑 '+safe(i.name)+'">'+piece(i)+'</button>'+
@@ -961,13 +854,8 @@ function itemDialog(item){
 function cropImage(dataUrl, box, category){
   return new Promise((resolve,reject)=>{
     if(!box || !Number.isFinite(box.x) || !Number.isFinite(box.y) || !Number.isFinite(box.w) || !Number.isFinite(box.h)){
-      const fallback={
-        上装:{x:.2,y:.18,w:.6,h:.4},下装:{x:.2,y:.5,w:.6,h:.46},外套:{x:.12,y:.18,w:.72,h:.46},
-        鞋履:{x:.2,y:.82,w:.6,h:.17},配饰:{x:.25,y:.16,w:.5,h:.5}
-      }[category];
-      if(fallback) box=fallback;
+      return resolve(dataUrl);
     }
-    if(!box) return resolve(dataUrl);
     const img=new Image();
     img.onload=()=>{
       const pad=.035;
@@ -992,11 +880,11 @@ function cropImage(dataUrl, box, category){
 function outfitDialog(){
   const dialog=document.querySelector('#outfit-dialog');
   let photo='', items=[], analyzing=false;
-  dialog.innerHTML='<div class="dialog-content"><div class="dialog-title"><h2>从全身照添加衣物</h2>'+
+  dialog.innerHTML='<div class="dialog-content"><div class="dialog-title"><h2>从穿搭照添加衣物</h2>'+
     button('关闭','data-close aria-label="关闭"','text','close')+'</div>'+
-    '<p class="hint">上传一张完整全身照，AI 会把上装、下装、外套、鞋履和配饰分别拆出来；你可以勾选后一次加入衣橱。照片只在识别时发送给视觉模型。</p>'+
-    upload('outfit-photo','选择全身照')+
-    '<img class="inline-photo" data-preview hidden alt="全身照预览">'+
+    '<p class="hint">上传一张完整全身照，或把整套衣服平铺拍照。AI 会把上装、下装、外套、鞋履和配饰分别拆出来；你可以勾选后一次加入衣橱。照片只在识别时发送给视觉模型。</p>'+
+    upload('outfit-photo','选择穿搭照')+
+    '<img class="inline-photo" data-preview hidden alt="穿搭照预览">'+
     '<div class="actions">'+button('AI 拆分衣物','data-analyze-outfit','','spark')+'</div>'+
     '<p class="message" data-feedback aria-live="polite">'+(state.ai?'支持一张照片拆出多件衣物，最多 8 件。':'离线版不能识别，请手动添加衣物。')+'</p>'+
     '<div class="outfit-toolbar" data-toolbar hidden><label style="display:flex;align-items:center;gap:6px;font-size:.83rem"><input type="checkbox" data-outfit-all checked>全选</label>'+
@@ -1048,14 +936,14 @@ function outfitDialog(){
     }catch(error){feedback.textContent=error.message;}
   };
   analyze.onclick=async()=>{
-    if(!photo){feedback.textContent='请先选择一张全身照。';return;}
+    if(!photo){feedback.textContent='请先选择一张穿搭照。';return;}
     if(!state.ai){feedback.textContent='当前没有配置视觉模型，请手动添加衣物。';return;}
     analyzing=true;
     analyze.disabled=true;
     add.disabled=true;
     feedback.textContent='正在拆分整套穿搭，通常需要几秒…';
     try{
-      const {result}=await api('vision',{kind:'outfit',image:photo},60000);
+      const {result}=await api('vision',{kind:'outfit',image:photo},90000);
       items=(result.items||[]).map(item=>({...item,selected:true,crop:''}));
       if(!items.length) throw new Error('没有识别到可归档的衣物。');
       feedback.textContent='已拆出 '+items.length+' 件，正在裁切预览…';
@@ -1098,7 +986,7 @@ function outfitDialog(){
     refreshLooks();
     dialog.close();
     render();
-    notice('已从全身照加入 '+added+' 件衣物。');
+    notice('已从穿搭照加入 '+added+' 件衣物。');
   };
   dialog.showModal();
 }
@@ -1516,7 +1404,7 @@ async function init(){
           if(!curatedSeedIds.has(item.id)) continue;
           const current=byId.get(item.id);
           if(!current) additions.push(item);
-          else if(String(current.photo||'').startsWith('data:image/svg+xml')) current.photo=item.photo;
+          else if((String(current.photo||'').startsWith('data:image/svg+xml')||String(current.photo||'').startsWith('assets/style/'))) current.photo=item.photo;
         }
         if(additions.length) state.data.items.push(...additions);
         state.data.seedVersion=CURATED_SEED_VERSION;

@@ -35,6 +35,7 @@ const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.ali
 const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-3.0-pro').trim();
 const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon')).trim();
 const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-2.1-pro').trim();
+const OUTFIT_VISION_MODEL = (process.env.OUTFIT_VISION_MODEL || 'qwen3-vl-plus').trim();
 const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
 const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'street', 'retro', 'avant']);
@@ -81,16 +82,31 @@ boldness：1-5 的整数，1=最低调，5=最张扬
 details：20 字以内，描述领型、袖型、口袋或装饰
 如果图片不是单件服装，按画面主体最接近的类别填写。`;
 
-const OUTFIT_PROMPT = `你是服装档案整理助手。分析这张全身穿搭照，把画面里清晰可见、可以单独归档的衣物和配饰拆出来。只输出一个 JSON 对象，不要 markdown，不要解释。
+const OUTFIT_PROMPT = `你是服装档案整理助手。分析这张穿搭图：可能是真人全身照，也可能是把衣物平铺在床或地板上的穿搭平铺图。只拆出“上装、下装、外套”三类，最多 5 件。只输出一个 JSON 对象，不要 markdown，不要解释。
 输出格式：
-{"items":[{"name":"中文品名，20字以内","category":"上装/下装/外套/鞋履/配饰","color":"中文颜色","hex":"#RRGGBB","warmth":1,"styles":["campus"],"silhouette":"常规","length":"常规","material":"棉","pattern":"纯色","formality":3,"boldness":2,"details":"20字以内的领型、袖型、口袋或装饰","box":[300,240,720,600]}]}
+{"items":[{"name":"中文品名，20字以内","category":"上装/下装/外套","color":"中文颜色","hex":"#RRGGBB","warmth":1,"styles":["campus"],"silhouette":"常规","length":"常规","material":"棉","pattern":"纯色","formality":3,"boldness":2,"details":"20字以内的领型、袖型、口袋或装饰","box":[300,240,720,600]}]}
 要求：
-- 最多 8 件；按外到内、上到下的顺序。上装、下装、外套、鞋履、配饰都要考虑。
-- box 使用 [x1,y1,x2,y2] 四个 0-1000 的整数，分别表示这件衣物左上角和右下角在整张图上的位置；框住衣服主体，不要包含人脸、头发或大片背景。每个条目都必须有 box，不能省略或写 null；小配饰也要给出一个小框。
-- 同一件衣服只出现一次；不要把左右鞋、左右袖拆成两件。
-- 只写清楚可见的单品；看不清就不要猜。鞋履把一双写成一个条目。
-- name 要具体，例如“灰白细条纹长袖衬衫”“浅蓝做旧阔腿牛仔裤”，不要只写“衬衫”“裤子”。
-- 如果人物在衬衫外叠加了外套，分别列出内搭和外层。`;
+- 平铺图：逐件框选单品的完整轮廓，不要把旁边的地板、床单、其他衣物框进去；不要因为画面里没有人物就返回空数组。
+- 真人照：框住衣服主体，不要包含人脸、头发或大片背景。
+- box 使用 [x1,y1,x2,y2] 四个 0-1000 的整数，分别表示这件衣物左上角和右下角在整张图上的位置。每个条目都必须有 box，不能省略或写 null。
+- box 必须带方括号，例如 [100,175,670,625]；不要写成 100,175,670,625，否则整条 JSON 会解析失败。
+- 同一件衣服只出现一次；不要把左右袖拆成两件；人物在衬衫外叠加外套时，分别列出内搭和外层。
+- 只写清楚可见的单品；看不清就不要猜。
+- name 要具体，例如“白色麻花针织 Polo”“卡其百褶短裙”，不要只写“上衣”“裙子”。
+- 只有画面确实没有可辨认的上装、下装、外套时才返回 {"items":[]}。`;
+const OUTFIT_EXTRA_PROMPT = `你是服装档案整理助手。分析这张穿搭图：可能是真人全身照，也可能是把衣物平铺在床或地板上的穿搭平铺图。只拆出“鞋履、配饰”两类，最多 5 件。只输出一个 JSON 对象，不要 markdown，不要解释。
+输出格式：
+{"items":[{"name":"中文品名，20字以内","category":"鞋履/配饰","color":"中文颜色","hex":"#RRGGBB","warmth":1,"styles":["campus"],"silhouette":"常规","length":"常规","material":"棉","pattern":"纯色","formality":3,"boldness":2,"details":"20字以内的鞋型、包型或装饰","box":[300,700,720,900]}]}
+要求：
+- 平铺图：逐件框选单品的完整轮廓，不要把旁边的地板、床单、其他衣物框进去；不要因为画面里没有人物就返回空数组。
+- 真人照：框住鞋、包、帽子等主体，不要包含人脸或大片背景。
+- box 使用 [x1,y1,x2,y2] 四个 0-1000 的整数。每个条目都必须有 box，不能省略或写 null。
+- box 必须带方括号，例如 [95,660,337,912]；不要写成 95,660,337,912，否则整条 JSON 会解析失败。
+- 鞋履把一双写成一个条目，box 要同时覆盖左右两只鞋（从最左鞋跟到最右鞋头），不要只框一只；袜子、腰带、包、帽子、项链分别归类为配饰。
+- 画面里同时有鞋、袜子、腰带、包时都要列出，不要只挑鞋和包；袜子即使是白色、贴着地面也要框出来。
+- 同一件单品只出现一次；看不清就不要猜。
+- name 要具体，例如“白底蕾丝系带运动鞋”“白色中筒袜”“棕色皮带”“米色老花手提包”。
+- 只有画面确实没有可辨认的鞋履、配饰时才返回 {"items":[]}。`;
 const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
 style：只能是 campus、formal、romantic、street、retro、avant 之一
@@ -146,6 +162,44 @@ function extractJson(text) {
   } catch {
     return null;
   }
+}
+
+function extractItemsLoose(text) {
+  if (typeof text !== 'string') return [];
+  const cleaned = text.replace(/```json/gi, '```').replace(/```/g, '');
+  const itemsKey = cleaned.indexOf('"items"');
+  let start = itemsKey >= 0 ? cleaned.indexOf('[', itemsKey) : cleaned.indexOf('[');
+  if (start < 0) return [];
+  const items = [];
+  let depth = 0;
+  let objectStart = -1;
+  let inString = false;
+  let escaped = false;
+  for (let index = start + 1; index < cleaned.length; index++) {
+    const char = cleaned[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') { inString = true; continue; }
+    if (char === '{') {
+      if (depth === 0) objectStart = index;
+      depth++;
+    } else if (char === '}') {
+      if (depth > 0) depth--;
+      if (depth === 0 && objectStart >= 0) {
+        try {
+          const item = JSON.parse(cleaned.slice(objectStart, index + 1));
+          if (item && typeof item === 'object') items.push(item);
+        } catch {}
+        objectStart = -1;
+      }
+      if (items.length >= 8) break;
+    }
+  }
+  return items;
 }
 
 function normalizeBox(raw) {
@@ -224,9 +278,79 @@ function normalizeOutfitItems(raw) {
   return items;
 }
 
+function visionText(data) {
+  const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
+  return Array.isArray(message.content)
+    ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
+    : (message.content || message.reasoning_content || '');
+}
+
+function repairBoxFields(text) {
+  return String(text || '')
+    .replace(/"(box|bbox)"\s*:\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)\s*,\s*([-\d.]+)/g,
+      '"$1":[$2,$3,$4,$5]');
+}
+
+function parseOutfitText(text) {
+  const repaired = repairBoxFields(text);
+  const parsed = extractJson(repaired);
+  let items = normalizeOutfitItems(parsed);
+  if (!items.length) items = normalizeOutfitItems(extractItemsLoose(repaired));
+  return items;
+}
+
+function mergeOutfitItems(groups) {
+  const seen = new Set();
+  const items = [];
+  for (const group of groups) {
+    for (const item of group) {
+      const key = item.category + '|' + item.name.replace(/\s+/g, '');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push(item);
+      if (items.length >= 8) return items;
+    }
+  }
+  return items;
+}
+
+function mergeShoePairs(items) {
+  const cleanName = value => String(value || '')
+    .replace(/[（(][^）)]*[）)]/g, '')
+    .replace(/(左|右)(脚|鞋|只)?/g, '')
+    .replace(/\s+/g, '');
+  const result = [];
+  for (const item of items) {
+    if (item.category !== '鞋履') {
+      result.push(item);
+      continue;
+    }
+    const mate = result.find(other => other.category === '鞋履'
+      && cleanName(other.name) === cleanName(item.name)
+      && Boolean(other.box) && Boolean(item.box)
+      && other.box.y < item.box.y + item.box.h
+      && item.box.y < other.box.y + other.box.h
+      && (other.box.x < item.box.x + item.box.w + 0.12)
+      && (item.box.x < other.box.x + other.box.w + 0.12));
+    if (!mate) {
+      result.push(item);
+      continue;
+    }
+    const x = Math.min(mate.box.x, item.box.x);
+    const y = Math.min(mate.box.y, item.box.y);
+    const x2 = Math.max(mate.box.x + mate.box.w, item.box.x + item.box.w);
+    const y2 = Math.max(mate.box.y + mate.box.h, item.box.y + item.box.h);
+    mate.box = {x, y, w: x2 - x, h: y2 - y};
+    if (item.name.length < mate.name.length) mate.name = item.name;
+  }
+  return result;
+}
+
 function friendlyVisionError(error) {
   const message = String(error && error.message || '');
-  if (error && error.status === 401) return '智谱 Key 无效或已过期';
+  if (error && error.status === 401) {
+    return error.provider === 'dashscope' ? '百炼 Key 无效或已过期' : '智谱 Key 无效或已过期';
+  }
   if (error && (error.status === 429 || error.code === '1305' || /访问量过大|too many/i.test(message))) {
     return '模型当前访问量过大，请 30 秒后再试';
   }
@@ -288,6 +412,63 @@ async function callZhipu(payload, models, timeout = 45000, maxAttempts = 2) {
     }
   }
   throw lastError || new Error('模型调用失败');
+}
+
+async function callDashscopeVision(prompt, image, maxTokens = 1000, timeout = 60000) {
+  if (!DASHSCOPE_KEY) throw Object.assign(new Error('未配置百炼 Key'), {status: 503, provider: 'dashscope'});
+  const response = await fetchWithTimeout(DASHSCOPE_BASE + '/compatible-mode/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model: OUTFIT_VISION_MODEL,
+      temperature: 0.1,
+      max_tokens: maxTokens,
+      enable_thinking: false,
+      messages: [{
+        role: 'user',
+        content: [
+          {type: 'image_url', image_url: {url: image}},
+          {type: 'text', text: prompt}
+        ]
+      }]
+    })
+  }, timeout);
+  const text = await response.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch {}
+  if (!response.ok) {
+    const message = data && data.error && data.error.message || ('HTTP ' + response.status);
+    throw Object.assign(new Error(message), {status: response.status, provider: 'dashscope'});
+  }
+  return data;
+}
+
+async function detectOutfitWithQwen(image) {
+  const call = prompt => callDashscopeVision(prompt, image, 3000, 60000);
+  const outcomes = await Promise.allSettled([call(OUTFIT_PROMPT), call(OUTFIT_EXTRA_PROMPT)]);
+  const groups = [];
+  let raw = '';
+  for (const outcome of outcomes) {
+    if (outcome.status === 'fulfilled') {
+      const text = visionText(outcome.value);
+      raw += text + '\n';
+      const group = parseOutfitText(text);
+      if (group.length) groups.push(group);
+      else console.error('[vision] qwen pass returned no items:', text.slice(0, 400));
+    } else {
+      const reason = outcome.reason || {};
+      console.error('[vision] qwen outfit pass', reason.status || '', reason.message || '');
+    }
+  }
+  const items = mergeShoePairs(mergeOutfitItems(groups));
+  if (!items.length) {
+    console.error('[vision] qwen raw response', raw.slice(0, 1600));
+    throw new Error('百炼没有从这张照片里拆出可归档的衣物');
+  }
+  return items;
 }
 
 function mockVision(res, kind) {
@@ -1171,7 +1352,7 @@ async function handleApi(req, res, pathname) {
     const kind = body.kind === 'style' ? 'style' : (body.kind === 'outfit' ? 'outfit' : 'item');
     if (!ZHIPU_KEY) return mockVision(res, kind);
 
-    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v3:' : 'v2:') + sha256(body.image);
+    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v11:' : 'v2:') + sha256(body.image);
     const cached = readVisionCache(cacheKey);
     if (cached) return sendJson(res, 200, {result: cached.result, source: 'cache', cached: true});
 
@@ -1185,44 +1366,81 @@ async function handleApi(req, res, pathname) {
     }
 
     const task = (async () => {
-      const prompt = kind === 'style' ? STYLE_PROMPT : (kind === 'outfit' ? OUTFIT_PROMPT : ITEM_PROMPT);
-      const data = await callZhipu({
-        temperature: 0.1,
-        max_tokens: kind === 'outfit' ? 1024 : 900,
-        ...(kind === 'outfit' ? {thinking: {type: 'disabled'}} : {}),
-        messages: [{
-          role: 'user',
-          content: [
-            {type: 'image_url', image_url: {url: body.image}},
-            {type: 'text', text: prompt}
-          ]
-        }]
-      }, ['glm-4.6v-flash', 'glm-4v-flash']);
-      const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
-      const text = Array.isArray(message.content)
-        ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
-        : (message.content || message.reasoning_content || '');
-      const parsed = extractJson(text);
-      if (!parsed) {
-        console.error('[vision] raw response', String(text).slice(0, 1600));
-        throw new Error('模型没有返回可用的 JSON');
-      }
-
+      const models = ['glm-4.6v-flash', 'glm-4v-flash'];
       let result;
-      if (kind === 'style') {
-        const summary = String(parsed.summary || '').trim().slice(0, 200);
-        if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
-        result = {style: parsed.style, summary};
-      } else if (kind === 'outfit') {
-        const items = normalizeOutfitItems(parsed);
+      let resultSource = 'zhipu';
+      if (kind === 'outfit') {
+        let items = [];
+        if (DASHSCOPE_KEY) {
+          try {
+            items = await detectOutfitWithQwen(body.image);
+            if (items.length) resultSource = 'qwen3-vl';
+          } catch (error) {
+            console.error('[vision] qwen outfit fallback', error.status || '', error.message || '');
+          }
+        }
+        if (!items.length) {
+          const callOutfit = prompt => callZhipu({
+            temperature: 0.1,
+            max_tokens: 1000,
+            thinking: {type: 'disabled'},
+            messages: [{
+              role: 'user',
+              content: [
+                {type: 'image_url', image_url: {url: body.image}},
+                {type: 'text', text: prompt}
+              ]
+            }]
+          }, models);
+          const outcomes = await Promise.allSettled([callOutfit(OUTFIT_PROMPT), callOutfit(OUTFIT_EXTRA_PROMPT)]);
+          const groups = [];
+          let raw = '';
+          for (const outcome of outcomes) {
+            if (outcome.status === 'fulfilled') {
+              const text = visionText(outcome.value);
+              raw += text + '\n';
+              const group = parseOutfitText(text);
+              if (group.length) groups.push(group);
+            } else {
+              const reason = outcome.reason || {};
+              console.error('[vision] outfit pass', reason.code || '', reason.message || '');
+            }
+          }
+          items = mergeShoePairs(mergeOutfitItems(groups));
+          if (!items.length) console.error('[vision] raw response', raw.slice(0, 1600));
+        }
         if (!items.length) throw new Error('没有从这张照片里拆出可归档的衣物');
         result = {items};
       } else {
-        result = normalizeItem(parsed);
-        if (!result) throw new Error('单品结果不完整');
+        const prompt = kind === 'style' ? STYLE_PROMPT : ITEM_PROMPT;
+        const data = await callZhipu({
+          temperature: 0.1,
+          max_tokens: 900,
+          messages: [{
+            role: 'user',
+            content: [
+              {type: 'image_url', image_url: {url: body.image}},
+              {type: 'text', text: prompt}
+            ]
+          }]
+        }, models);
+        const text = visionText(data);
+        const parsed = extractJson(text);
+        if (!parsed) {
+          console.error('[vision] raw response', String(text).slice(0, 1600));
+          throw new Error('模型没有返回可用的 JSON');
+        }
+        if (kind === 'style') {
+          const summary = String(parsed.summary || '').trim().slice(0, 200);
+          if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
+          result = {style: parsed.style, summary};
+        } else {
+          result = normalizeItem(parsed);
+          if (!result) throw new Error('单品结果不完整');
+        }
       }
       await writeVisionCache(cacheKey, {kind, result});
-      return {result, source: 'zhipu'};
+      return {result, source: resultSource};
     })();
 
     visionInFlight.set(cacheKey, task);
