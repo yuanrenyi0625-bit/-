@@ -18,8 +18,8 @@
 | 接口 | 当前行为 | 说明 |
 |---|---|---|
 | `POST /api/tryon` | 优先调百炼 `qwen-image-3.0-pro`：把人物、上装、下装三张 data URL 和提示词提交为异步图像编辑任务 → 轮询 → 下载结果到 `data/results/`。模型不可用或调用失败时，自动返回 `mock-...` 任务和固定 SVG `/media/mock-tryon.svg` | 真实路径已实测；`qwen-image-3.0-pro` 在模型广场可选，旧的 `aitryon-plus` 已下线 |
-| `POST /api/vision` | 没配 `ZHIPU_API_KEY` 时返回固定“浅蓝牛津纺衬衫 / 上装 / 雾蓝 / #9eb3c4 / 2 / campus” | 配了 Key 就是真实智谱视觉模型：`glm-4.6v-flash`，繁忙自动降级 `glm-4v-flash`；`kind:"outfit"` 走批量拆衣 |
-| `POST /api/recommend` | 已接真实：`glm-4v-flash` 从候选里选 3 套并写理由，失败/超时回退规则 | 不再是 Mock；健康检查里 `recommend: "live"` |
+| `POST /api/vision` | 没配 `ZHIPU_API_KEY` 时返回固定“浅蓝牛津纺衬衫 / 上装 / 雾蓝 / #9eb3c4 / 2 / campus” | `kind:"item"`/`"style"` 走智谱 `glm-4.6v-flash`，繁忙降级 `glm-4v-flash`；`kind:"outfit"` 优先百炼 `qwen3-vl-plus` 批量拆衣，失败回退智谱 |
+| `POST /api/recommend` | 已接真实：`qwen4-max` 从候选里选 3 套并写理由，失败回退 `qwen3.7-plus`，再失败回退规则 | 不再是 Mock；健康检查里 `recommend: "live"` |
 | `POST /api/avatar` | 优先调 `qwen-image-2.1-pro`，按五围和可选参考照生成插画；失败回退 SVG 比例图 | 同一人物参数 + 模型名走缓存，换模型不会误用旧图 |
 
 另外两类“示例数据”不是接口 Mock，但演示时也要知道：
@@ -89,7 +89,7 @@
 | 当天天气 | 真实 | 前端调 Open-Meteo | 免费、免 Key；失败回退示例天气 |
 | 单品识别 | 真实 | `server.mjs` → 智谱 | `glm-4.6v-flash` 主模型，`glm-4v-flash` 备用；返回风格多标签、版型、长度、材质、图案、正式度、张扬度、细节 |
 | 风格识别 | 真实 | 同上 | 返回 6 类风格之一 + 配色/版型/材质摘要 |
-| 今日推荐 | 真实（失败回退规则） | `server.mjs /api/recommend` | 规则先筛 12 套候选，`glm-4v-flash` 选 3 套写理由；候选带版型/材质/图案/正式度/张扬度 |
+| 今日推荐 | 真实（失败回退规则） | `server.mjs /api/recommend` | 规则先筛 12 套候选，`qwen4-max` 选 3 套写理由，失败回退 `qwen3.7-plus`；候选带版型/材质/图案/正式度/张扬度 |
 | AI 试衣 | 真实（qwen-image-3.0-pro） | `server.mjs /api/tryon` | 默认人物/上装/下装三张 data URL；勾选搭配板后改成人+搭配板两张；异步图像编辑 → 轮询 → 保存到 `data/results/`；推荐后自动给第一套生成一张 |
 | AI 数字形象 | 真实（风格化示意） | `server.mjs /api/avatar` + 前端 | 按性别和五围尺寸生成形象插画，可选参考全身照；同参数缓存；SVG 比例图保留 |
 | 数字形象 | 真实（示意级） | 前端 SVG `avatarSvg()` | 按性别、身高、肩宽、腰围等画二维比例图，不是照片级 3D |
@@ -129,7 +129,7 @@ node server\server.mjs
 ```dotenv
 PORT=8000
 ZHIPU_API_KEY=你的完整Key
-RECOMMEND_MODEL=glm-4v-flash
+RECOMMEND_MODEL=qwen4-max
 DASHSCOPE_API_KEY=你的百炼Key
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com
 TRYON_PROVIDER=qwen-image
@@ -274,7 +274,7 @@ TRYON_DAILY_LIMIT=20
 }
 ```
 
-已接真实模型：规则先筛出最多 12 套候选，服务端把候选 id、单品、天气、场景、风格交给 `glm-4v-flash`，要求只返回 3 个候选 id + 标题 + 理由；服务端校验 id 必须存在。超时、模型报错或返回不合法时，自动回退 `ruleRecommendations()`，仍然返回 3 套。
+已接真实模型：规则先筛出最多 12 套候选，服务端把候选 id、单品、天气、场景、风格交给 `qwen4-max`，要求只返回 3 个候选 id + 标题 + 理由；服务端校验 id 必须存在。`qwen4-max` 超时或返回不合法时先试 `qwen3.7-plus`，仍失败才回退 `ruleRecommendations()`，仍然返回 3 套。
 
 ### `POST /api/tryon`
 
@@ -357,7 +357,7 @@ TRYON_DAILY_LIMIT=20
 
 ### 已知问题
 
-- 今日推荐已接 `glm-4v-flash`，但免费池偶尔会 `fetch failed` 或超时；服务端会回退规则，页面仍出 3 套，只是理由变成规则文案。
+- 今日推荐已接 `qwen4-max`，实测同一请求约 2–3 秒返回合法 3 套；失败时先回退 `qwen3.7-plus`，仍失败才用规则文案。
 - AI 试衣已从下线的 `aitryon-plus` 切到 `qwen-image-3.0-pro`，实测约 20 秒出图；它是图像编辑模型，不是专用试衣模型，极少数复杂图案/宽松版型可能不够准，演示前要用实际衣物图试一次。
 - `qwen-image-3.0-pro` 的计费按输出图片像素档位，和旧试衣按张计费不同；不要连续快速点，缓存和每日 20 张限额仍然生效。
 - 搭配板模式把外套、上装、下装、鞋履、配饰拼成一张图，只占一次调用；鞋履能进图，但配饰位置不稳，实测出现过“棒球帽生成成斜挎包”。默认不勾选，演示时先确认效果。

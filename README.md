@@ -39,7 +39,7 @@ node server\server.mjs
 ```dotenv
 PORT=8000
 ZHIPU_API_KEY=你的完整Key
-RECOMMEND_MODEL=glm-4v-flash
+RECOMMEND_MODEL=qwen4-max
 DASHSCOPE_API_KEY=你的百炼Key
 DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com
 TRYON_PROVIDER=qwen-image
@@ -66,6 +66,6 @@ HANDOFF.md       交接文档与 Mock 说明
 
 - `GET /api/health`
 - `POST /api/vision`（真实视觉识别；`kind:"item"` 单品、`kind:"style"` 风格、`kind:"outfit"` 全身照/平铺图批量拆分，优先 `qwen3-vl-plus`，回退智谱，最多 8 件）
-- `POST /api/recommend`（真实 `glm-4v-flash`，失败回退规则）
+- `POST /api/recommend`（真实 `qwen4-max`，失败回退 `qwen3.7-plus`，再失败回退规则）
 - `POST /api/tryon`（真实 `qwen-image-3.0-pro` 多图试穿；默认人物+上装+下装，搭配板模式为人物+搭配板；失败回退示例图）
 - `POST /api/avatar`（`qwen-image-2.1-pro` 按性别和尺寸生成 AI 形象，可选参考全身照；同参数走缓存）

@@ -446,6 +446,32 @@ async function callDashscopeVision(prompt, image, maxTokens = 1000, timeout = 60
   return data;
 }
 
+async function callDashscopeText(prompt, model, maxTokens = 900, timeout = 20000) {
+  if (!DASHSCOPE_KEY) throw Object.assign(new Error('未配置百炼 Key'), {status: 503, provider: 'dashscope'});
+  const response = await fetchWithTimeout(DASHSCOPE_BASE + '/compatible-mode/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.2,
+      max_tokens: maxTokens,
+      enable_thinking: false,
+      messages: [{role: 'user', content: prompt}]
+    })
+  }, timeout);
+  const text = await response.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch {}
+  if (!response.ok) {
+    const message = data && data.error && data.error.message || ('HTTP ' + response.status);
+    throw Object.assign(new Error(message), {status: response.status, provider: 'dashscope'});
+  }
+  return data;
+}
+
 async function detectOutfitWithQwen(image) {
   const call = prompt => callDashscopeVision(prompt, image, 3000, 60000);
   const outcomes = await Promise.allSettled([call(OUTFIT_PROMPT), call(OUTFIT_EXTRA_PROMPT)]);
@@ -653,7 +679,7 @@ function pruneCache(cache, max) {
 
 function recommendationCacheKey(body) {
   return JSON.stringify({
-    v: 2,
+    v: 3,
     style: body.style || '',
     gender: body.gender || '',
     scene: body.scene || '',
@@ -823,13 +849,7 @@ function recommendationPrompt(body) {
   ].filter(Boolean).join('\n');
 }
 
-async function recommendWithModel(body) {
-  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
-  const data = await callZhipu({
-    temperature: 0.2,
-    max_tokens: 500,
-    messages: [{role: 'user', content: recommendationPrompt(body)}]
-  }, [RECOMMEND_MODEL], 8000, 2);
+function extractRecommendationResults(data, candidates) {
   const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
   const text = Array.isArray(message.content)
     ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
@@ -848,8 +868,37 @@ async function recommendWithModel(body) {
     results.push({id, title, reason});
     if (results.length === 3) break;
   }
-  if (results.length < 3) throw new Error('模型没有返回 3 个有效候选');
-  return {results, source: 'zhipu', model: RECOMMEND_MODEL};
+  return results;
+}
+
+async function recommendWithModel(body) {
+  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+  const prompt = recommendationPrompt(body);
+  const models = [...new Set([RECOMMEND_MODEL, 'qwen3.7-plus', 'glm-4v-flash'])];
+  let lastError;
+  for (const model of models) {
+    try {
+      let data;
+      let source = 'zhipu';
+      if (/^qwen/i.test(model)) {
+        data = await callDashscopeText(prompt, model, 900, 20000);
+        source = 'dashscope';
+      } else {
+        data = await callZhipu({
+          temperature: 0.2,
+          max_tokens: 900,
+          messages: [{role: 'user', content: prompt}]
+        }, [model], 15000, 2);
+      }
+      const results = extractRecommendationResults(data, candidates);
+      if (results.length < 3) throw new Error('模型没有返回 3 个有效候选');
+      return {results, source, model};
+    } catch (error) {
+      lastError = error;
+      console.error('[recommend]', model, error.status || '', error.message || '');
+    }
+  }
+  throw lastError || new Error('推荐模型不可用');
 }
 
 function friendlyTryonError(error) {
@@ -1480,7 +1529,7 @@ async function handleApi(req, res, pathname) {
       await writeRecommendationCache(
         cacheKey,
         payload,
-        payload.source === 'zhipu' ? RECOMMEND_CACHE_TTL : RECOMMEND_RULES_TTL
+        payload.source === 'zhipu' || payload.source === 'dashscope' ? RECOMMEND_CACHE_TTL : RECOMMEND_RULES_TTL
       );
       return payload;
     })();
@@ -1689,7 +1738,7 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('  静态目录: ' + publicDir);
   console.log('  接口: /api/health /api/vision /api/recommend /api/tryon');
   console.log('  AI 识别: ' + (ZHIPU_KEY ? '智谱 glm-4.6v-flash（繁忙自动降级 glm-4v-flash）' : 'Mock（未配置 ZHIPU_API_KEY）'));
-  console.log('  AI 推荐: ' + (ZHIPU_KEY ? RECOMMEND_MODEL + '（失败自动回退规则）' : '规则推荐（未配置 ZHIPU_API_KEY）'));
+  console.log('  AI 推荐: ' + ((DASHSCOPE_KEY || ZHIPU_KEY) ? RECOMMEND_MODEL + '（失败先回退 qwen3.7-plus，再回退规则）' : '规则推荐（未配置模型 Key）'));
   console.log('  AI 试衣: ' + (DASHSCOPE_KEY && tryonReady
     ? TRYON_MODEL + '（每日上限 ' + TRYON_DAILY_LIMIT + ' 张，缓存复用）'
     : 'Mock（' + (tryonFallbackReason || '未配置 DASHSCOPE_API_KEY') + '）'));
