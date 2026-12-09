@@ -474,6 +474,7 @@ function recommendationCacheKey(body) {
   return JSON.stringify({
     v: 2,
     style: body.style || '',
+    gender: body.gender || '',
     scene: body.scene || '',
     reference: String(body.reference || '').slice(0, 120),
     feels: body.weather && body.weather.feels,
@@ -631,6 +632,7 @@ function recommendationPrompt(body) {
     '从候选搭配中选 3 套最适合的，id 必须来自候选，不得编造衣物或 id。',
     '优先考虑风格偏好、正式度/版型与场景是否匹配，再看颜色和厚薄；不要只按颜色选。',
     '天气：' + (weatherText || '未知'),
+    '用户性别：' + (body.gender === 'male' ? '男性' : '女性') + '，避免推荐明显不符合该性别的单品（例如男性候选里尽量不选裙装）。',
     '场景：' + (body.scene || '日常'),
     '风格：' + (body.style || '当前风格'),
     body.reference ? '参考风格说明：' + String(body.reference).slice(0, 120) : '',
@@ -858,12 +860,24 @@ async function startAitryonTask(task, images) {
   }
 }
 
-async function startQwenTryonTask(task, images) {
+async function startQwenTryonTask(task, images, boardMode = false, boardItems = []) {
   let created = false;
   try {
     const imageInputs = await prepareQwenImageInputs(images, TRYON_MODEL);
     const content = imageInputs.map(image => ({image}));
-    content.push({text: '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。'});
+    const itemNotes = (Array.isArray(boardItems) ? boardItems : [])
+      .filter(item => item && item.category && item.name)
+      .map(item => item.category + '「' + String(item.name).slice(0, 28) + '」')
+      .join('；');
+    const prompt = boardMode
+      ? '图1是唯一人物底图，图2是搭配板。严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
+        + '搭配板按从左到右、从上到下依次是：外套、上装、下装、鞋履、配饰；每一格是一件单品的平铺图，格内文字只是标签，空格代表没有。'
+        + (itemNotes ? '本次实际单品：' + itemNotes + '。' : '')
+        + '把搭配板中实际存在的衣物穿到图1人物身上：上装、下装和外套保持原款式、颜色、图案、长度和松量；鞋履必须穿在脚上；配饰必须按实际类型佩戴（帽子戴在头上，包挎在肩上，项链戴在颈部，不要互换）。'
+        + '不要把帽子生成成包，也不要把没有出现在搭配板里的配饰添加上去。'
+        + '不要把人脸、身体或背景替换成搭配板里的内容，不要把分格线、边框、标签文字或拼贴布局带进结果。生成真实照片质感，全身构图，手部完整。'
+      : '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。';
+    content.push({text: prompt});
     const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
       method: 'POST',
       headers: {
@@ -917,8 +931,8 @@ async function startQwenTryonTask(task, images) {
   }
 }
 
-async function startTryonTask(task, images) {
-  if (TRYON_PROVIDER === 'qwen-image') return startQwenTryonTask(task, images);
+async function startTryonTask(task, images, boardMode = false, boardItems = []) {
+  if (TRYON_PROVIDER === 'qwen-image') return startQwenTryonTask(task, images, boardMode, boardItems);
   return startAitryonTask(task, images);
 }
 
@@ -948,7 +962,9 @@ async function downloadAvatarResult(url, hash) {
 
 function avatarPrompt(profile, hasPhoto, style) {
   const p = profile || {};
+  const gender = p.gender === 'male' ? '男性' : '女性';
   const measurements = [
+    '性别 ' + gender,
     '身高 ' + (Number(p.height) || 165) + 'cm',
     '肩宽 ' + (Number(p.shoulder) || 39) + 'cm',
     '胸围 ' + (Number(p.chest) || 84) + 'cm',
@@ -956,9 +972,9 @@ function avatarPrompt(profile, hasPhoto, style) {
     '臀围 ' + (Number(p.hips) || 92) + 'cm'
   ].join('，');
   return (hasPhoto
-    ? '参考图是用户的正面全身照。保持参考图人物的脸型、发型、肤色和大致体型比例，不要换人。'
+    ? '参考图是用户的正面全身照。保持参考图人物的脸型、发型、肤色、性别和大致体型比例，不要换人。'
     : '不要生成真实名人或可识别身份的人脸，使用普通虚构人物。')
-    + '生成一张全身时尚人物插画，用于穿搭 App 的数字形象。人物比例参考：' + measurements + '。'
+    + '生成一张' + gender + '全身时尚人物插画，用于穿搭 App 的数字形象。人物比例参考：' + measurements + '。'
     + '正面站立，自然 A-Pose，完整全身，手部完整，浅灰纯色背景，柔和棚拍光，不要文字、水印、logo。'
     + '服装为简洁中性基础款，整体风格偏' + (style || '清爽学院') + '。';
 }
@@ -967,6 +983,7 @@ async function generateAvatarImage(body) {
   if (!DASHSCOPE_KEY) throw Object.assign(new Error('未配置百炼 Key，暂时不能生成 AI 形象'), {status: 503});
   const rawProfile = body.profile || {};
   const profile = {
+    gender: rawProfile.gender === 'male' ? 'male' : 'female',
     height: Number(rawProfile.height) || 165,
     shoulder: Number(rawProfile.shoulder) || 39,
     chest: Number(rawProfile.chest) || 84,
@@ -1271,20 +1288,38 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/tryon' && req.method === 'POST') {
     const body = await readBody(req);
-    if (!body.person || !body.top || !body.bottom) {
+    const boardMode = Boolean(body.board);
+    const boardItems = boardMode && Array.isArray(body.boardItems)
+      ? body.boardItems
+        .filter(item => item && ['外套', '上装', '下装', '鞋履', '配饰'].includes(item.category) && item.name)
+        .slice(0, 5)
+        .map(item => ({category: item.category, name: String(item.name).slice(0, 30)}))
+      : [];
+    if (boardMode && TRYON_PROVIDER !== 'qwen-image') {
+      return sendJson(res, 400, {error: '当前试衣服务不支持搭配板模式，请取消勾选后重试'});
+    }
+    if (!boardMode && (!body.person || !body.top || !body.bottom)) {
       return sendJson(res, 400, {error: '请先设置数字形象照片，并选择有照片的上装和下装'});
     }
-    const images = [body.person, body.top, body.bottom].map(parseImageDataUrl);
+    if (boardMode && (!body.person || !body.board)) {
+      return sendJson(res, 400, {error: '请先设置数字形象照片，并生成搭配板'});
+    }
+    const images = (boardMode ? [body.person, body.board] : [body.person, body.top, body.bottom]).map(parseImageDataUrl);
     if (images.some(image => !image)) {
       return sendJson(res, 400, {error: '试衣图片需为 JPG/PNG，且单张不超过 5MB'});
     }
 
-    const hash = sha256(Buffer.concat([
-      Buffer.from('model:' + TRYON_MODEL + ';'),
-      Buffer.from('person:'), images[0].buffer,
-      Buffer.from('top:'), images[1].buffer,
-      Buffer.from('bottom:'), images[2].buffer
-    ]));
+    const hash = boardMode
+      ? sha256(Buffer.concat([
+        Buffer.from('model:' + TRYON_MODEL + ';board:1;items:' + JSON.stringify(boardItems) + ';'),
+        ...images.flatMap((image, index) => [Buffer.from('img' + index + ':'), image.buffer])
+      ]))
+      : sha256(Buffer.concat([
+        Buffer.from('model:' + TRYON_MODEL + ';'),
+        Buffer.from('person:'), images[0].buffer,
+        Buffer.from('top:'), images[1].buffer,
+        Buffer.from('bottom:'), images[2].buffer
+      ]));
     const cached = readTryonCache(hash);
     if (cached) {
       return sendJson(res, 200, {taskId: createCachedTryonTask(hash, cached.image), cached: true});
@@ -1325,7 +1360,7 @@ async function handleApi(req, res, pathname) {
     };
     tryonTasks.set(taskId, task);
     tryonByHash.set(hash, taskId);
-    startTryonTask(task, images).catch(error => console.error('[tryon] unhandled', error.message));
+    startTryonTask(task, images, boardMode, boardItems).catch(error => console.error('[tryon] unhandled', error.message));
     return sendJson(res, 200, {taskId, model: TRYON_MODEL});
   }
 
