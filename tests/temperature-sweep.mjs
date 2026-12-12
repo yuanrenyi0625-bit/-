@@ -233,7 +233,7 @@ for (const r of rows) {
       ? '可接受：外套跨档复用，其余单品有调整；建议在结果理由里注明复用原因'
       : '基本可接受：外套候选有限，三套靠内搭/下装/鞋区分；建议后续扩充外套候选，或注明“同外套不同搭配”';
     anomalies.push({id: r.id, temp: r.temp, scene: '日常上课', nature: '外套重复',
-      phenomenon: '外套重复（' + typeDesc + '）：' + outers.join('、'),
+      phenomenon: typeDesc + '：' + outers.join('、'),
       suspect: '外套候选不足或去重惩罚偏弱，相邻搭配/相邻温度共用同一件外层',
       accept,
       fix: '扩充外套候选；提高外套重复惩罚，或在结果里注明同一件外套配不同内搭。'});
@@ -257,28 +257,31 @@ for (const r of rows) {
       fix: '低温段优先放行街头/复古/学院厚上装；对与参考风格冲突的单品（romantic 雪纺配 street 参考）追加气质扣罚；补足街头厚衬衫/卫衣候选。'});
   }
 }
-// 延伸观察：w0604 在 17/22/30°C 首选上装仍反复落在雾粉真丝衬衫，街头气质不足。
+// 延伸观察：w0604 暖温段首选上装仍落在雾粉真丝衬衫，街头气质不足。
 for (const r of rows.filter(x => x.id === 'w0604' && [17, 22, 30].includes(x.temp))) {
   const top = r.afterTop?._pieces.top;
   if (top && /雾粉真丝衬衫/.test(top.name)) {
-    anomalies.push({id: 'w0604', temp: r.temp, scene: '日常上课',
+    anomalies.push({id: 'w0604', temp: r.temp, scene: '日常上课', nature: '气质错位（纯 romantic 上装配 street 参考）',
       phenomenon: r.temp + '°C 首选上装仍为“雾粉真丝衬衫”，美式街头参考的格纹衬衫/工装气质未被保留',
       suspect: '暖温段街头候选上装排分靠后，romantic 衬衫被风格与配色分顶到前面；参考单品（格纹衬衫）未被优先匹配',
+      accept: '待修：纯 romantic 单品配 street 参考仍未被拦住，需继续追加气质扣罚或补足街头短袖/衬衫候选',
       fix: '暖温段按参考层名优先放行格纹衬衫/工装上衣；对 romantic 单品配 street 参考追加气质扣罚，补足街头短袖/衬衫候选。'});
   }
 }
 // 专项核对 3 的异常：正式汇报混入牛仔/帽/运动鞋，或两场景首选集合完全一致。
 for (const s of sceneRows) {
   if (s.badFormal.length) {
-    anomalies.push({id: s.id, temp: 12, scene: '正式汇报',
+    anomalies.push({id: s.id, temp: 12, scene: '正式汇报', nature: '正式度不足',
       phenomenon: '正式汇报首选出现休闲单品：' + s.badFormal.map(i => i.name).join('、'),
       suspect: '正式度过滤未拦住牛仔/帽/运动鞋，风格分压过了场景规则',
+      accept: '待修：正式汇报不应出现休闲单品',
       fix: '正式汇报场景硬过滤牛仔、棒球帽、运动鞋类；上装只放行衬衫/高领/翻领/针织衫/西装。'});
   }
   if (s.identical) {
-    anomalies.push({id: s.id, temp: 12, scene: '通勤上班/正式汇报',
+    anomalies.push({id: s.id, temp: 12, scene: '通勤上班/正式汇报', nature: '场景同构（通勤/汇报首选集合一致）',
       phenomenon: '通勤上班与正式汇报首选集合完全一致：' + s.comm.ids.map(id => after.page.seedItems.find(i => i.id === id)?.name).join('、'),
       suspect: '两场景过滤与打分差异不足，场景切换没有改变搭配',
+      accept: '待关注：已满足汇报正式度（衬衫/西裤/乐福/大衣）可复用，但缺少差异化搭配，建议在理由里说明复用原因',
       fix: '正式汇报提高正式度门槛，下装/鞋/外套按西裤、乐福/牛津、西装/风衣优先；若确为同一套，需在理由里说明可复用原因。'});
   }
 }
@@ -453,11 +456,16 @@ md.push('');
 if (!anomalies.length) {
   md.push('未采集到异常。');
 } else {
-  md.push('| 案例 | 温度 | 场景 | 现象 | 怀疑原因 | 建议改法 |');
-  md.push('|---|---:|---|---|---|---|');
+  md.push('| 案例 | 温度 | 场景 | 性质 | 现象 | 怀疑原因 | 可接受性 | 建议改法 |');
+  md.push('|---|---:|---|---|---|---|---|---|');
   for (const a of anomalies) {
-    md.push('| ' + [a.id, a.temp + '°C', a.scene, a.phenomenon, a.suspect, a.fix].map(x => String(x).replace(/\|/g, '／')).join(' | ') + ' |');
+    md.push('| ' + [a.id, a.temp + '°C', a.scene, a.nature, a.phenomenon, a.suspect, a.accept, a.fix].map(x => String(x).replace(/\|/g, '／')).join(' | ') + ' |');
   }
+  const ok = anomalies.filter(a => /可接受|基本可接受/.test(a.accept)).length;
+  const watch = anomalies.filter(a => a.accept.startsWith('待关注')).length;
+  const fix = anomalies.filter(a => a.accept.startsWith('待修')).length;
+  md.push('');
+  md.push('- 可接受性合计：可接受/基本可接受 **' + ok + '** 条，待关注 **' + watch + '** 条，待修 **' + fix + '** 条。');
 }
 md.push('');
 
@@ -489,3 +497,9 @@ writeFileSync(path.join(root, 'artifacts', '温度验收对照表.md'), md.join(
 console.log('=== 温度逐档验收汇总 ===');
 console.log('总行数（6 案例 × 5 温度）: ' + stats.rows);
 console.log('前后首选发生变化: ' + stats.changed);
+console.log('外套重复行数: ' + stats.outerRepeat);
+console.log('低温薄裤行数: ' + stats.thinPants);
+console.log('无候选行数: ' + stats.noCandidate);
+console.log('异常清单条数: ' + anomalies.length);
+assert(stats.rows === 30, '应为 30 行，实测 ' + stats.rows);
+console.log('PASS 温度遍历完成：对照表已写入 artifacts/温度验收对照表.md');
