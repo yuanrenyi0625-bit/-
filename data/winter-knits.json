@@ -1,0 +1,175 @@
+[
+  {
+    "id": "knitGreyStripe",
+    "name": "灰白条纹针织开衫",
+    "category": "上装",
+    "color": "灰白",
+    "hex": "#aaa8a8",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "修身",
+    "length": "短款",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 2,
+    "details": "圆领单排扣，灰白相间细条纹",
+    "photo": "assets/winter/knitGreyStripe.jpg",
+    "source": "https://www2.hm.com/en_us/productpage.1264527001.html"
+  },
+  {
+    "id": "knitBrownStripe",
+    "name": "巧克力棕条纹针织开衫",
+    "category": "上装",
+    "color": "巧克力棕",
+    "hex": "#4e342c",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "romantic"
+    ],
+    "silhouette": "修身",
+    "length": "短款",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 2,
+    "details": "圆领单排扣，棕底奶白横条纹",
+    "photo": "assets/winter/knitBrownStripe.jpg",
+    "source": "https://www2.hm.com/en_us/productpage.1264527003.html"
+  },
+  {
+    "id": "knitCobaltVest",
+    "name": "宝蓝 V 领针织马甲",
+    "category": "上装",
+    "color": "宝蓝",
+    "hex": "#183d89",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro",
+      "street"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "V 领无袖，罗纹下摆，适合叠穿",
+    "photo": "assets/winter/knitCobaltVest.jpg",
+    "source": "https://www.vogue.com/article/fall-2022-colorful-sweater-outfits"
+  },
+  {
+    "id": "knitCreamTurtleneck",
+    "name": "奶油米高领针织打底",
+    "category": "上装",
+    "color": "奶油米",
+    "hex": "#ddd1b8",
+    "warmth": 2,
+    "styles": [
+      "formal",
+      "romantic",
+      "retro"
+    ],
+    "silhouette": "修身",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "翻折高领、长袖、细罗纹",
+    "photo": "assets/winter/knitCreamTurtleneck.jpg",
+    "source": "https://www2.hm.com/de_at/productpage.0802549002.html"
+  },
+  {
+    "id": "knitChocolateTrousers",
+    "name": "巧克力棕垂感阔腿裤",
+    "category": "下装",
+    "color": "巧克力棕",
+    "hex": "#46342a",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "西装面料",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "高腰前褶与长裤脚，裤管宽松垂坠",
+    "photo": "assets/winter/knitChocolateTrousers.jpg",
+    "source": "https://www2.hm.com/it_it/productpage.1270319004.html"
+  },
+  {
+    "id": "knitPlaidSkirt",
+    "name": "棕色格纹褶长半裙",
+    "category": "下装",
+    "color": "暖棕",
+    "hex": "#685b50",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "格纹",
+    "formality": 3,
+    "boldness": 2,
+    "details": "暖棕细格纹、箱褶和腰袢",
+    "photo": "assets/winter/knitPlaidSkirt.jpg",
+    "source": "https://www.zara.com/es/en/limited-edition-check-box-pleat-skirt-p08915751.html"
+  },
+  {
+    "id": "knitBrownScarf",
+    "name": "深棕流苏围巾",
+    "category": "配饰",
+    "color": "深棕",
+    "hex": "#493733",
+    "warmth": 3,
+    "styles": [
+      "retro",
+      "romantic",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 1,
+    "details": "长条围巾、柔软绒面与流苏",
+    "photo": "assets/winter/knitBrownScarf.jpg",
+    "source": "https://shop.mango.com/dk/en/p/women/scarves-and-foulards/scarves/fringed-edge-scarf_17077764"
+  },
+  {
+    "id": "knitOliveJacket",
+    "name": "橄榄绿翻领短夹克",
+    "category": "外套",
+    "color": "橄榄绿",
+    "hex": "#615132",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "street",
+      "campus"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "宽翻领、门襟拉链与松紧下摆",
+    "photo": "assets/winter/knitOliveJacket.jpg",
+    "source": "https://www2.hm.com/en_ca/productpage.1314599003.html"
+  }
+]

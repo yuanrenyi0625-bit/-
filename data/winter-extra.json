@@ -1,0 +1,69 @@
+[
+  {
+    "id": "shirtSkyFit",
+    "name": "浅蓝棉质衬衫",
+    "category": "上装",
+    "color": "浅蓝",
+    "hex": "#A8C0DA",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "尖领长袖、卷边袖口，衬衫下摆可露出",
+    "photo": "assets/winter/shirtSkyFit.jpg",
+    "source": "用户提供",
+    "origin": "assets/inspiration/lookbook4.png（w0401 左侧衬衫平铺局部裁切；近似借用：水洗浅蓝衬衫，非府绸合身款）"
+  },
+  {
+    "id": "cardiganGreyLoose",
+    "name": "宽松灰针织开衫",
+    "category": "上装",
+    "color": "灰",
+    "hex": "#9EA0A0",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 1,
+    "details": "圆领单排扣、宽松落肩袖，灰底白藏青横条纹",
+    "photo": "assets/winter/cardiganGreyLoose.jpg",
+    "source": "用户提供",
+    "origin": "assets/inspiration/lookbook4.png（w0401 左侧开衫平铺局部裁切；灰底白/藏青横条纹针织开衫）"
+  },
+  {
+    "id": "trouserInkThick",
+    "name": "墨黑加厚阔腿长裤",
+    "category": "下装",
+    "color": "黑",
+    "hex": "#23242A",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "formal",
+      "street"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "梭织",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "高腰阔腿、加厚垂坠裤脚",
+    "photo": "assets/winter/trouserInkThick.jpg",
+    "source": "用户提供",
+    "origin": "assets/inspiration/lookbook4.png（w0401 左侧长裤平铺局部裁切；黑色高腰阔腿裤并配腰带）"
+  }
+]

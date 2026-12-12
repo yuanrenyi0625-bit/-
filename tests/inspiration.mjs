@@ -1,0 +1,26 @@
+// node tests/inspiration.mjs — no API or network.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const context={module:{exports:{}}};
+vm.runInNewContext(fs.readFileSync(new URL('../public/inspiration.js',import.meta.url),'utf8'),context);
+const {preferenceScore,toggle,validChoice}=context.module.exports;
+const entry={id:'a',style:'campus',traits:{colors:['蓝色'],keywords:['衬衫'],material:'棉',silhouette:'宽松'}};
+const matching={name:'浅蓝衬衫',styles:['campus'],color:'浅蓝',material:'棉'};
+const other={name:'黑色乐福鞋',styles:['formal'],color:'黑'};
+const star=toggle(null,'star',entry),like=toggle(null,'like',entry),skip=toggle(like,'skip',entry);
+const weight=r=>preferenceScore(matching,{a:r});
+assert.equal(preferenceScore(matching,{}),0);
+assert.equal(preferenceScore(other,{a:star}),0);
+assert(weight(star)>0 && weight(like)>weight(star) && weight(skip)<0);
+assert.equal(toggle(star,'star',entry),null);
+assert.equal(toggle(skip,'skip',entry),null);
+assert.equal(toggle(star,'like',entry).star,true);
+assert(weight(toggle(star,'skip',entry))<0);
+assert.equal(preferenceScore(matching,Array(100).fill(like)),2.6);
+const candidates=[{ids:['a','b','c']}];
+assert(validChoice(['c','b','a'],candidates));
+assert(!validChoice(['c','d','a'],candidates));
+assert(!validChoice(['a','b','b'],candidates));
+assert(!validChoice([],candidates));
+console.log('PASS feedback ranking, toggles, clipping and outfit verification');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f7f2">
+<meta name="theme-color" content="#fbfaf7">
 <meta name="description" content="根据天气、场景和自己的衣橱生成每日穿搭。">
 <title>衣序 · AI 个人穿搭</title>
 <style>
@@ -91,7 +91,12 @@ select{appearance:none;padding-right:31px;background-image:url("data:image/svg+x
 .look-images{height:220px;background:#efeee7;display:grid;grid-template-columns:1.08fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:3px;position:relative}
 .look-images .piece:first-of-type{grid-row:span 2}
 .look-images.four{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
-.look-images.four .piece:first-of-type{grid-row:auto}
+.look-images.four .piece:first-of-type,.look-images.six .piece:first-of-type{grid-row:auto}
+.look-images.five,.look-images.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+.look-images .piece:has(.piece-slot) img{height:calc(100% - 32px)}
+.piece-slot{position:absolute;bottom:4px;left:4px;right:4px;text-align:center;font-size:.72rem;line-height:18px;color:#45523e;background:#fffdf8}
+.tryin .piece{position:relative;overflow:hidden}
+.tryin .piece img{height:calc(100% - 18px)}
 .piece{min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden;background:#f3f2eb}
 .piece img{object-fit:contain}
 .look-images .piece{padding:0;position:relative}
@@ -180,11 +185,15 @@ dialog::backdrop{background:#20281e99}
 [hidden]{display:none!important}
 
 </style>
+<link rel="stylesheet" href="editorial.css?v=5">
+<script src="cutouts.js?v=2"></script>
+<link rel="stylesheet" href="inspiration.css?v=2">
+<script src="inspiration.js?v=6"></script>
 </head>
 <body>
 <header class="header">
   <div class="header-inner">
-    <a href="#today" class="brand" aria-label="衣序首页"><span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 17 9-5 9 5v2H3v-2Zm9-5v-2a2 2 0 1 0-2-2" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/></svg></span><span>衣序 <small>YIXU STUDIO</small></span></a>
+    <a href="#today" class="brand" aria-label="衣序首页">YIXU<small>衣序</small></a>
     <nav id="nav" aria-label="主导航"></nav>
     <div class="mode" id="mode" title="衣物与搭配逻辑在本地运行，天气为实时数据"><span></span>本地演示</div>
   </div>
@@ -196,10 +205,10 @@ const assets = {"bag":"data:image/webp;base64,UklGRoYdAABXRUJQVlA4IHodAACwegCdAS
 const categories = ['上装', '下装', '外套', '鞋履', '配饰'];
 const styles = [
   { id: 'campus', name: '清爽学院', note: '低饱和、干净、日常上课', photo: '', color: '#dadfce', sample: ['rugby','knitPolo','wideDenim'] },
-  { id: 'formal', name: '极简通勤', note: '利落线条、低饱和、适合汇报', photo: '', color: '#e4d9ca', sample: ['pinstripeBlazer','poplin','loafer'] },
+  { id: 'formal', name: '日常通勤', note: '通勤休闲、利落线条、少量亮色', photo: '', color: '#e4d9ca', sample: ['pinstripeBlazer','poplin','loafer'] },
   { id: 'romantic', name: '温柔知性', note: '柔和色、柔软材质、半裙', photo: '', color: '#ead4aa', sample: ['knitCardigan','denimMidi','maryJane'] },
-  { id: 'street', name: '街头机能', note: '宽松、工装、运动感', photo: '', color: '#d7d2e3', sample: ['croppedBomber','parachutePants','hoboBag'] },
-  { id: 'retro', name: '复古文艺', note: '暖棕、格纹、复古廓形', photo: '', color: '#d9c7a5', sample: ['quiltedJacket','wideDenim','loafer'] },
+  { id: 'street', name: '美式街头', note: '宽松、工装、运动感', photo: '', color: '#d7d2e3', sample: ['croppedBomber','parachutePants','hoboBag'] },
+  { id: 'retro', name: '复古风', note: '暖棕、格纹、复古廓形', photo: '', color: '#d9c7a5', sample: ['quiltedJacket','wideDenim','loafer'] },
   { id: 'avant', name: '前卫实验', note: '廓形、不对称、撞色和金属', photo: '', color: '#cfd4dd', sample: ['pinstripeBlazer','cargoSkirt','hoboBag'] }
 ];
 const occasions = ['日常上课','通勤上班','正式汇报','周末出游','约会见面','聚会','运动健身','旅行出差','看展逛店','居家休息'];
@@ -319,7 +328,7 @@ const seedPhotos = {
   trench:'assets/style/trench.jpg?v=8',
   knitCardigan:'assets/style/knitCardigan.jpg?v=8',
   trackJacket:'assets/style/trackJacket.jpg?v=8',
-  knitVest:'assets/style/knitVest.jpg?v=8',
+  knitVest:'assets/sunset/knitVest.png',
   structuredCoat:'assets/style/structuredCoat.jpg?v=8',
   downShort:'assets/style/downShort.jpg?v=8',
   downLong:'assets/style/downLong.jpg?v=8',
@@ -333,10 +342,10 @@ const seedPhotos = {
   cashmereScarf:'assets/style/cashmereScarf.jpg?v=9',
   washedLongTee:'assets/style/washedLongTee.jpg?v=10',
   knitPolo:'assets/style/knitPolo.jpg?v=10',
-  wideDenim:'assets/style/wideDenim.jpg?v=10',
+  wideDenim:'assets/sunset/wideDenim.jpg',
   parachutePants:'assets/style/parachutePants.jpg?v=10',
   cargoSkirt:'assets/style/cargoSkirt.jpg?v=10',
-  denimMidi:'assets/style/denimMidi.jpg?v=10',
+  denimMidi:'assets/sunset/denimMidi.webp',
   pinstripeBlazer:'assets/style/pinstripeBlazer.jpg?v=10',
   croppedBomber:'assets/style/croppedBomber.jpg?v=10',
   hoboBag:'assets/style/hoboBag.jpg?v=10',
@@ -346,6 +355,646 @@ const seedPhotos = {
 };
 const seedItems = seeds.map(([id,name,category,color,hex,warmth,tags]) =>
   ({id,name,category,color,hex,warmth,styles:tags,tags,...(seedMeta[id]||{}),photo:assets[id]||seedPhotos[id]||''}));
+// Single-item catalog, copied without altering the source photographs.
+const sunsetItems = [
+  ["zipIvory", "象牙白半拉链运动长袖", "上装", "象牙白", "f3efde", "2", "campus street", "合身", "常规", "运动面料", "纯色", "1", "1", "立领半拉链"],
+  ["cableIvory", "奶白麻花V领针织衫", "上装", "奶白", "eeeade", "2", "romantic retro", "修身", "常规", "针织", "纯色", "3", "2", "女款胸口小刺绣"],
+  ["dotGrey", "灰色波点连帽拉链外套", "外套", "花灰", "aaa9af", "2", "campus street", "宽松", "常规", "针织", "波点", "1", "3", "拉链连帽"],
+  ["puffRose", "雾粉立领短款棉服", "外套", "浅粉", "ebd4d2", "4", "romantic campus", "宽松", "短款", "绗缝", "波点", "2", "2", "女款针织拼袖"],
+  ["sageStripe", "鼠尾草绿条纹翻领针织衫", "上装", "浅绿", "b1c1b7", "2", "retro campus", "合身", "常规", "针织", "条纹", "2", "2", "不对称翻领"],
+  ["bowIvory", "米白蝴蝶结领针织衫", "上装", "米白", "ebe6d9", "2", "campus romantic", "合身", "常规", "针织", "纯色", "3", "3", "黑色蝴蝶结翻领"],
+  ["roseWrap", "藕粉交叉领长袖上衣", "上装", "藕粉", "dbb2b1", "1", "romantic", "修身", "短款", "针织", "纯色", "2", "3", "女款拼色交叠领"],
+  ["navyFur", "藏青绒领短开衫", "外套", "藏青", "191936", "3", "retro romantic", "宽松", "短款", "针织", "纯色", "2", "3", "女款绒领灯笼袖"],
+  ["starDenim", "靛蓝星芒做旧阔腿牛仔裤", "下装", "靛蓝", "434d5a", "2", "street avant", "宽松", "长款", "牛仔", "印花", "1", "5", "星形水洗图案"],
+  ["ivoryWide", "米白轻薄阔腿长裤", "下装", "米白", "eeeae3", "1", "romantic formal campus", "宽松", "长款", "梭织", "纯色", "3", "1", "松紧腰垂坠"],
+  ["iceFlare", "浅蓝水洗微喇牛仔裤", "下装", "浅蓝", "bac9d4", "2", "retro street romantic", "合身", "长款", "牛仔", "纯色", "2", "3", "侧系带喇叭裤脚"],
+  ["roseSkate", "樱粉低帮板鞋", "鞋履", "浅粉", "f1dedb", "1", "campus street romantic", "常规", "常规", "织物", "条纹", "1", "2", "白色鞋带"],
+  ["blackHeel", "黑色尖头细高跟鞋", "鞋履", "黑色", "232123", "1", "formal romantic", "常规", "常规", "缎面", "纯色", "5", "3", "尖头细跟"],
+  ["warmCream", "奶白双扣加绒休闲鞋", "鞋履", "奶白", "ebe5da", "3", "campus romantic", "常规", "常规", "毛绒", "波点", "1", "2", "圆头搭扣"],
+  ["sageMary", "灰绿绒面玛丽珍鞋", "鞋履", "灰绿", "b6b2a2", "1", "retro romantic", "常规", "常规", "绒面", "纯色", "3", "2", "低跟系带"],
+  ["sandBoot", "沙棕搭扣短靴", "鞋履", "沙棕", "99816d", "2", "retro street", "常规", "常规", "绒面", "纯色", "2", "3", "金属搭扣"],
+  ["runShort", "黑色运动短裤", "下装", "黑色", "242426", "1", "street campus", "宽松", "短款", "运动面料", "纯色", "1", "1", "跑步抽绳"],
+  ["runWhite", "米白轻量跑鞋", "鞋履", "米白", "efece4", "1", "campus street", "常规", "常规", "网面", "纯色", "1", "2", "低帮运动鞋"],
+  ["runNavy", "藏青运动短袖T恤", "上装", "藏青", "283751", "1", "street campus", "合身", "常规", "运动面料", "纯色", "1", "1", "圆领训练"],
+  ["workTrouser", "炭黑直筒西裤", "下装", "炭黑", "302e32", "2", "formal retro", "直筒", "长款", "梭织", "纯色", "5", "1", "通勤裤线"],
+  ["stripeSky", "浅蓝细条纹宽松衬衫", "上装", "浅蓝", "b4cbe6", "1", "campus formal street", "宽松", "常规", "梭织", "条纹", "3", "2", "落肩翻领弧形下摆"],
+  ["whitePolo", "白色翻领短袖POLO衫", "上装", "白色", "f8f8fa", "1", "formal campus", "合身", "常规", "织物", "纯色", "4", "1", "通勤翻领"],
+  ["moonBlack", "黑色月牙单肩包", "配饰", "黑色", "19181a", "0", "campus street formal retro", "常规", "常规", "织物", "纯色", "3", "1", "细肩带月牙包"],
+  ["trackBlack", "黑色束脚运动长裤", "下装", "黑色", "212127", "2", "street campus", "常规", "长款", "运动面料", "纯色", "1", "1", "训练抽绳收脚"]
+].map(([id,name,category,color,hex,warmth,styleList,silhouette,length,material,pattern,formality,boldness,details])=>{
+  const tags=styleList.split(' ');
+  return {id,name,category,color,hex:'#'+hex,warmth:+warmth,styles:tags,tags,silhouette,length,material,pattern,
+    formality:+formality,boldness:+boldness,details,photo:'assets/sunset/'+id+'.jpg'};
+});
+seedItems.unshift(...sunsetItems);
+const winterItems = [
+  {
+    "id": "coat-teddy-camel",
+    "name": "驼棕羊羔绒牛角扣长大衣",
+    "category": "外套",
+    "color": "驼棕",
+    "hex": "#96734F",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "仿羊羔绒、连帽牛角扣",
+    "photo": "assets/winter/coat-teddy-camel.jpg"
+  },
+  {
+    "id": "coat-duffle-red",
+    "name": "莓红连帽牛角扣大衣",
+    "category": "外套",
+    "color": "莓红",
+    "hex": "#AE1734",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "羊毛混纺、连帽牛角扣",
+    "photo": "assets/winter/coat-duffle-red.jpg"
+  },
+  {
+    "id": "coat-duffle-taupe",
+    "name": "灰驼牛角扣短外套",
+    "category": "外套",
+    "color": "灰驼",
+    "hex": "#8F7457",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "羊毛混纺、连帽翻盖袋",
+    "photo": "assets/winter/coat-duffle-taupe.jpg"
+  },
+  {
+    "id": "coat-herringbone-cream",
+    "name": "燕麦白人字纹大衣",
+    "category": "外套",
+    "color": "燕麦白",
+    "hex": "#CCBBA8",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "其他",
+    "pattern": "其他",
+    "formality": 4,
+    "boldness": 1,
+    "details": "人字纹羊毛、翻领单排扣",
+    "photo": "assets/winter/coat-herringbone-cream.jpg"
+  },
+  {
+    "id": "coat-collarless-oat",
+    "name": "燕麦双面呢无领短外套",
+    "category": "外套",
+    "color": "燕麦",
+    "hex": "#9D8B79",
+    "warmth": 2,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 1,
+    "details": "双面羊毛、圆领单扣",
+    "photo": "assets/winter/coat-collarless-oat.jpg"
+  },
+  {
+    "id": "coat-teddy-cream",
+    "name": "奶油白翻领羊羔绒短夹克",
+    "category": "外套",
+    "color": "奶油白",
+    "hex": "#D9C7A9",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "摇粒绒、翻领贴袋按扣",
+    "photo": "assets/winter/coat-teddy-cream.jpg"
+  },
+  {
+    "id": "coat-wool-sky",
+    "name": "晴空蓝单排扣中长大衣",
+    "category": "外套",
+    "color": "晴空蓝",
+    "hex": "#78A5D0",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 3,
+    "details": "羊毛混纺、翻领单排扣",
+    "photo": "assets/winter/coat-wool-sky.jpg"
+  },
+  {
+    "id": "coat-check-brown",
+    "name": "暖棕格纹双排扣长大衣",
+    "category": "外套",
+    "color": "暖棕格纹",
+    "hex": "#A17C61",
+    "warmth": 3,
+    "styles": [
+      "retro",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "格纹",
+    "formality": 4,
+    "boldness": 3,
+    "details": "羊毛混纺、宽驳领双排扣",
+    "photo": "assets/winter/coat-check-brown.jpg"
+  },
+  {
+    "id": "coat-wool-wine",
+    "name": "酒红系带双排扣长大衣",
+    "category": "外套",
+    "color": "酒红",
+    "hex": "#581F32",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 3,
+    "details": "羊毛混纺、双排扣腰带",
+    "photo": "assets/winter/coat-wool-wine.jpg"
+  },
+  {
+    "id": "coat-wrap-bluegray",
+    "name": "灰蓝系带翻领大衣",
+    "category": "外套",
+    "color": "灰蓝",
+    "hex": "#5E7483",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "retro"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 2,
+    "details": "羊毛混纺、翻盖袋系带",
+    "photo": "assets/winter/coat-wrap-bluegray.jpg"
+  },
+  {
+    "id": "knitGreyStripe",
+    "name": "灰白条纹针织开衫",
+    "category": "上装",
+    "color": "灰白",
+    "hex": "#aaa8a8",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "修身",
+    "length": "短款",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 2,
+    "details": "圆领单排扣，灰白相间细条纹",
+    "photo": "assets/winter/knitGreyStripe.jpg"
+  },
+  {
+    "id": "knitBrownStripe",
+    "name": "巧克力棕条纹针织开衫",
+    "category": "上装",
+    "color": "巧克力棕",
+    "hex": "#4e342c",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "romantic"
+    ],
+    "silhouette": "修身",
+    "length": "短款",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 2,
+    "details": "圆领单排扣，棕底奶白横条纹",
+    "photo": "assets/winter/knitBrownStripe.jpg"
+  },
+  {
+    "id": "knitCobaltVest",
+    "name": "宝蓝 V 领针织马甲",
+    "category": "上装",
+    "color": "宝蓝",
+    "hex": "#183d89",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro",
+      "street"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "V 领无袖，罗纹下摆，适合叠穿",
+    "photo": "assets/winter/knitCobaltVest.jpg"
+  },
+  {
+    "id": "knitCreamTurtleneck",
+    "name": "奶油米高领针织打底",
+    "category": "上装",
+    "color": "奶油米",
+    "hex": "#ddd1b8",
+    "warmth": 2,
+    "styles": [
+      "formal",
+      "romantic",
+      "retro"
+    ],
+    "silhouette": "修身",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "翻折高领、长袖、细罗纹",
+    "photo": "assets/winter/knitCreamTurtleneck.jpg"
+  },
+  {
+    "id": "knitChocolateTrousers",
+    "name": "巧克力棕垂感阔腿裤",
+    "category": "下装",
+    "color": "巧克力棕",
+    "hex": "#46342a",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "西装面料",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "高腰前褶与长裤脚，裤管宽松垂坠",
+    "photo": "assets/winter/knitChocolateTrousers.jpg"
+  },
+  {
+    "id": "knitPlaidSkirt",
+    "name": "棕色格纹褶长半裙",
+    "category": "下装",
+    "color": "暖棕",
+    "hex": "#685b50",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "格纹",
+    "formality": 3,
+    "boldness": 2,
+    "details": "暖棕细格纹、箱褶和腰袢",
+    "photo": "assets/winter/knitPlaidSkirt.jpg"
+  },
+  {
+    "id": "knitBrownScarf",
+    "name": "深棕流苏围巾",
+    "category": "配饰",
+    "color": "深棕",
+    "hex": "#493733",
+    "warmth": 3,
+    "styles": [
+      "retro",
+      "romantic",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 1,
+    "details": "长条围巾、柔软绒面与流苏",
+    "photo": "assets/winter/knitBrownScarf.jpg"
+  },
+  {
+    "id": "knitOliveJacket",
+    "name": "橄榄绿翻领短夹克",
+    "category": "外套",
+    "color": "橄榄绿",
+    "hex": "#615132",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "street",
+      "campus"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "宽翻领、门襟拉链与松紧下摆",
+    "photo": "assets/winter/knitOliveJacket.jpg"
+  },
+  {
+    "id": "urban-varsity-burgundy",
+    "name": "酒红拼袖棒球夹克",
+    "category": "外套",
+    "color": "酒红",
+    "hex": "#631C2A",
+    "warmth": 3,
+    "styles": [
+      "street",
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "毛呢",
+    "pattern": "拼色",
+    "formality": 1,
+    "boldness": 4,
+    "details": "米白拼袖，撞色罗纹，按扣门襟",
+    "photo": "assets/winter/urban-varsity-burgundy.jpg"
+  },
+  {
+    "id": "urban-knit-blue-stripes",
+    "name": "蓝白细条纹针织衫",
+    "category": "上装",
+    "color": "蓝色",
+    "hex": "#4D94C6",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 3,
+    "details": "蓝底白细条纹，落肩圆领",
+    "photo": "assets/winter/urban-knit-blue-stripes.jpg"
+  },
+  {
+    "id": "urban-sweatshirt-charcoal",
+    "name": "炭黑复古骑士图案卫衣",
+    "category": "上装",
+    "color": "炭黑",
+    "hex": "#292A2D",
+    "warmth": 2,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "印花",
+    "formality": 1,
+    "boldness": 4,
+    "details": "做旧马术图案，圆领罗纹",
+    "photo": "assets/winter/urban-sweatshirt-charcoal.jpg"
+  },
+  {
+    "id": "urban-shacket-red-plaid",
+    "name": "红黑格纹长款衬衫外套",
+    "category": "外套",
+    "color": "红黑",
+    "hex": "#822B33",
+    "warmth": 3,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "毛呢",
+    "pattern": "格纹",
+    "formality": 1,
+    "boldness": 4,
+    "details": "红黑大格、翻领、衬衫式扣襟",
+    "photo": "assets/winter/urban-shacket-red-plaid.jpg"
+  },
+  {
+    "id": "urban-tee-yellow-graphic",
+    "name": "明黄色复古卡通印花T恤",
+    "category": "上装",
+    "color": "黄色",
+    "hex": "#F2D674",
+    "warmth": 1,
+    "styles": [
+      "retro",
+      "street"
+    ],
+    "silhouette": "合身",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "印花",
+    "formality": 1,
+    "boldness": 4,
+    "details": "黑色卡通与复古胸前印花",
+    "photo": "assets/winter/urban-tee-yellow-graphic.jpg"
+  },
+  {
+    "id": "urban-cap-red-letter",
+    "name": "红色字母刺绣棒球帽",
+    "category": "配饰",
+    "color": "红色",
+    "hex": "#C71E32",
+    "warmth": 0,
+    "styles": [
+      "street",
+      "campus",
+      "retro"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "刺绣",
+    "formality": 1,
+    "boldness": 4,
+    "details": "正面白色刺绣，弯檐",
+    "photo": "assets/winter/urban-cap-red-letter.jpg"
+  },
+  {
+    "id": "urban-bag-cobalt",
+    "name": "钴蓝弧形单肩包",
+    "category": "配饰",
+    "color": "钴蓝",
+    "hex": "#33369B",
+    "warmth": 0,
+    "styles": [
+      "campus",
+      "retro",
+      "street"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "仿皮",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "弧形翻盖，窄肩带",
+    "photo": "assets/winter/urban-bag-cobalt.jpg"
+  },
+  {
+    "id": "urban-jeans-acid-wash",
+    "name": "重水洗阔腿牛仔裤",
+    "category": "下装",
+    "color": "浅蓝",
+    "hex": "#748998",
+    "warmth": 2,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "牛仔",
+    "pattern": "水洗",
+    "formality": 1,
+    "boldness": 4,
+    "details": "高对比酸洗，低腰宽裤管及毛边裤脚",
+    "photo": "assets/winter/urban-jeans-acid-wash.jpg"
+  },
+  {
+    "id": "urban-trousers-brown-plaid",
+    "name": "深棕复古格纹阔腿裤",
+    "category": "下装",
+    "color": "深棕",
+    "hex": "#51453A",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "campus",
+      "street"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "梭织",
+    "pattern": "格纹",
+    "formality": 2,
+    "boldness": 3,
+    "details": "深棕大格，高腰阔腿",
+    "photo": "assets/winter/urban-trousers-brown-plaid.jpg"
+  }
+].map(i=>({...i,tags:i.styles}));seedItems.unshift(...winterItems);
+// 补三件此前缺货的单品：合身浅蓝衬衫、宽松灰开衫、深色厚阔腿裤。
+// 参考图 w0401 是浅蓝衬衫＋灰条纹开衫＋黑阔腿裤，旧衣橱里没有能和修身开衫叠穿的合身衬衫，
+// 也没有宽松针织开衫和深色厚阔腿裤，12°C 只能退回雾粉衬衫配莓红大衣。
+const winterExtraItems = [
+  {
+    "id": "shirtSkyFit",
+    "name": "浅蓝棉质衬衫",
+    "category": "上装",
+    "color": "浅蓝",
+    "hex": "#A8C0DA",
+    "warmth": 2,
+    "styles": ["campus", "formal"],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "尖领长袖、卷边袖口，衬衫下摆可露出",
+    "photo": "assets/winter/shirtSkyFit.jpg"
+  },
+  {
+    "id": "cardiganGreyLoose",
+    "name": "宽松灰针织开衫",
+    "category": "上装",
+    "color": "灰",
+    "hex": "#9EA0A0",
+    "warmth": 2,
+    "styles": ["campus", "retro"],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 1,
+    "details": "圆领单排扣、宽松落肩袖，灰底白藏青横条纹",
+    "photo": "assets/winter/cardiganGreyLoose.jpg"
+  },
+  {
+    "id": "trouserInkThick",
+    "name": "墨黑加厚阔腿长裤",
+    "category": "下装",
+    "color": "黑",
+    "hex": "#23242A",
+    "warmth": 3,
+    "styles": ["campus", "formal", "street"],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "梭织",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 1,
+    "details": "高腰阔腿、加厚垂坠裤脚",
+    "photo": "assets/winter/trouserInkThick.jpg"
+  }
+].map(i=>({...i,tags:i.styles}));
+seedItems.push(...winterExtraItems);
 const seedProfile = {age:22, gender:'female', height:165, shoulder:39, chest:84, waist:68, hips:92, photo:''};
 const demoFit = ['rugby','pleat','canvas'];
 const citySamples = {
@@ -462,102 +1111,344 @@ function styleMatchScore(item, wanted) {
   }
   return score;
 }
-function itemScore(item, wanted, scene, weather, age=22) {
+function itemScore(item, wanted, scene, weather, age=22, role='') {
   const temperature = weather.feels ?? weather.temp;
-  const target = temperature >= 21 ? 1 : temperature >= 16 ? 2 : temperature >= 8 ? 3 : 4;
+  const target = role==='base' ? 1 : role==='mid' ? 2 : temperature >= 21 ? 1 : temperature >= 16 ? 2 : temperature >= 8 ? 3 : 4;
   const sceneStyles = {日常上课:'campus',通勤上班:'formal',正式汇报:'formal',周末出游:'street',约会见面:'romantic',聚会:'avant',运动健身:'street',旅行出差:'campus',看展逛店:'retro',居家休息:'romantic'};
   let targetFormality = {日常上课:2,通勤上班:4,正式汇报:4,周末出游:2,约会见面:3,聚会:3,运动健身:1,旅行出差:2,看展逛店:2,居家休息:1}[scene] ?? 3;
-  if (age >= 30) targetFormality += .3;
-  if (age <= 24) targetFormality -= .2;
+  const student=scene==='日常上课' || scene==='正式汇报' && age<=22;
+  const office=scene==='通勤上班' || scene==='正式汇报' && age>22;
+  if (age>=25 && office) targetFormality+=.3;
+  if (student && age<=22) targetFormality-=.2;
   const itemStyles = item.styles || item.tags || [];
   let score = styleMatchScore(item, wanted) + (itemStyles.includes(sceneStyles[scene]) ? 3 : 0);
   score -= Math.abs((item.warmth || 1) - target) * (item.category === '鞋履' ? 0.3 : 1.5);
   score -= Math.abs(Number(item.formality ?? 3) - targetFormality) * 0.7;
   if (scene === '聚会') score += Number(item.boldness ?? 2) * 0.4;
   if (item.category === '鞋履' && weather.rain >= 60 && /帆布|麂皮|玛丽珍/.test(item.name)) score -= 4;
-  if (temperature <= 8 && /短袖|T恤|吊带|背心/.test(item.name)) score -= 12;
-  if (temperature <= 5 && item.category === '上装' && Number(item.warmth || 1) < 3) score -= 7;
+  if (temperature >= 26 && item.category === '上装' && /短袖|无袖|速干|亚麻/.test(item.name)) score += 2.5;
+  if (temperature <= 8 && item.category === '配饰' && /羊绒|围巾|手套/.test(item.name)) score += 10;
+  if (temperature <= 8 && item.category === '外套' && /羽绒|棉服|呢大衣/.test(item.name)) score += 3;
+  if (temperature <= 8 && !role && /短袖|T恤|吊带|背心/.test(item.name)) score -= 12;
+  if (temperature <= 5 && !role && item.category === '上装' && Number(item.warmth || 1) < 3) score -= 7;
   if (temperature <= 0 && item.category === '鞋履' && /帆布|乐福|玛丽珍/.test(item.name)) score -= 4;
   if (temperature <= 5 && item.category === '鞋履' && /运动鞋|帆布|单鞋|玛丽珍|乐福|凉鞋|休闲鞋|小白鞋|球鞋|板鞋/.test(item.name) && !/加绒|雪地|靴/.test(item.name)) score -= 8;
   if (temperature <= 5 && item.category === '鞋履' && Number(item.warmth || 1) <= 1 && !/靴|雪地|加绒|棉鞋/.test(item.name)) score -= 10;
-  return score;
+  const text=[item.name,item.details].join(' ');
+  if(student && temperature>8 && /衬衫|乐福|针织开衫|百褶|学院|帆布鞋|板鞋|双肩包/.test(text)) score+=1.1;
+  if(temperature<=5 && item.category==='上装' && /打底|保暖|加绒|高领/.test(text)) score+=3;
+  if(temperature<=0 && item.category==='外套' && /长款|中长/.test(text)) score+=2;
+  if(temperature<=0 && item.category==='鞋履' && /防滑|防水|雪地/.test(text)) score+=9;
+  if(temperature>=18 && temperature<26 && item.category==='上装' && /衬衫/.test(text)) score+=1;
+  if(scene==='日常上课' && /运动短袖|半拉链运动|运动长裤|训练/.test(text)) score-=2;
+  if(scene==='日常上课' && item.category==='下装' && /运动短裤|跑步短裤|训练短裤/.test(text)) score-=6;
+  if(office && /通勤|西装|直筒|单肩包|托特包|乐福/.test(text)) score+=1.2;
+  if(scene==='运动健身' && /运动|训练|速干|跑步|排汗/.test(text)) score+=4;
+  if(scene==='正式汇报'||scene==='通勤上班'){
+    if(/西裤|西装裤|通勤|衬衫|乐福|德比|牛津鞋/.test(text)) score+=3;
+    if(/牛仔|蕾丝|金属|工装|运动|降落伞|棒球帽/.test(text)) score-=3;
+  }
+  if(temperature>=26 && item.category==='下装' && /短裤|亚麻|轻薄|透气|速干/.test(text)) score+=2.5;
+  if(temperature>=26 && item.category==='下装' && /牛仔|金属|灯芯绒|皮革/.test(text)) score-=2;
+  if(temperature>=18 && /厚底|长靴|皮草/.test(text)) score-=3;
+  if(['日常上课','周末出游','旅行出差'].includes(scene) && item.category==='鞋履' && /板鞋|休闲鞋|慢跑鞋|运动鞋|帆布鞋/.test(text)) score+=1.2;
+  if(scene==='约会见面' && /机能|防风|冲锋|多口袋|运动/.test(text)) score-=2.5;
+  if(!['运动健身','周末出游','居家休息'].includes(scene) && /运动短裤|训练裤|瑜伽裤|跑步短裤|运动长裤/.test(text)) score-=4;
+  if(item.category==='鞋履' && /高跟|细跟/.test(text) && !['聚会','约会见面','正式汇报'].includes(scene)) score-=4;
+  return score + (globalThis.Inspiration?.bonus(item) || 0);
 }
-function buildCandidates(items, wanted, scene, weather, gender='female', age=22) {
-  const temperature = weather.feels ?? weather.temp;
-  const winter = temperature <= 8;
-  const deepWinter = temperature <= 0;
-  const groups = Object.fromEntries(categories.map(category => [category, items.filter(i => i.category === category)
-    .filter(i => !(gender === 'male' && category === '下装' && /裙/.test(i.name)))
-    .filter(i => !(winter && category === '上装' && /短袖|T恤|吊带|背心/.test(i.name)))
-    .filter(i => !(winter && category === '外套' && Number(i.warmth || 1) < 2))
-    .map(item => ({ item, score:itemScore(item,wanted,scene,weather,age) })).sort((a,b)=>b.score-a.score).slice(0,6)]));
-  if (winter && groups.鞋履.length) {
-    const warmShoes=groups.鞋履.filter(x=>(Number(x.item.warmth||1)>=2 && !/运动鞋|帆布|单鞋|休闲鞋|小白鞋|球鞋|板鞋/.test(x.item.name)) || /靴|雪地|加绒|棉鞋/.test(x.item.name));
-    if(warmShoes.length) groups.鞋履=warmShoes;
+function layerText(item) {
+  return [item.name,item.material,item.details].join(' ');
+}
+function baseLayer(item) {
+  const text=layerText(item);
+  return /衬衫|衬衣|打底|高领|长袖/.test(text) &&
+    !/短袖|吊带|无袖|马甲|背心|开衫|卫衣|毛衣|半拉链|运动|宽松.*长袖T/.test(text);
+}
+function midLayer(item) {
+  const text=layerText(item);
+  return /马甲|背心|开衫/.test(item.name) &&
+    /针织|羊毛|羊绒|毛线/.test(text) && !/绒领|羊羔|皮草|羽绒/.test(text);
+}
+function knitStack(base, mid, outer, t, rain) {
+  const inner=Number(base.warmth ?? 1), middle=Number(mid.warmth ?? 1);
+  if (/紧身|修身/.test(outer?.silhouette) && /厚|宽松|廓形/.test(layerText(mid)+' '+mid.silhouette)) return false;
+  if (/落肩|宽袖|泡泡袖|灯笼袖/.test(layerText(base)) && /开衫/.test(mid.name) && /修身|合身/.test(mid.silhouette)) return false;
+  if (!outer) return t>=14 && t<21 && rain<60 && inner+middle>=3 && inner+middle<=(t>=18?4:5);
+  if (t>=18) return false;
+  if (t<=0) return inner+middle>=4 && (Number(outer.warmth ?? 1)>=4 || inner+middle>=5);
+  if (t<=5) return inner+middle>=3;
+  return inner+middle<=(t>=14?3:4);
+}
+// 先按场合筛选单品，再检查叠穿后的整体保暖度。
+function wearable(item, t, scene, age, role='') {
+  const text = layerText(item);
+  const w = Number(item.warmth ?? 1);
+  // 场景先约束用途，再按风格排序。缺跑鞋时不拿板鞋或厚底靴顶替。
+  if(item.category==='鞋履' && (age<18 || scene==='日常上课') && /高跟|细跟|恨天高|尖跟|猫跟|高鞋跟/.test(text)) return false;
+  if(scene==='运动健身'){
+    if(/裙|高跟|乐福|玛丽珍|西装|真丝|皮夹克|牛仔|大衣|腋下包|金属|工装|降落伞|厚底|板鞋|帆布鞋/.test(text)) return false;
+    if(item.category==='鞋履' && !/跑鞋|运动鞋|训练鞋|慢跑|球鞋|网球鞋/.test(text)) return false;
+    if(item.category==='下装' && !/运动|训练|跑步|瑜伽|速干|健身|慢跑|球裤|骑行/.test(text)) return false;
+    if(item.category==='上装' && !/运动|跑步|训练|速干|排汗|健身|瑜伽|短袖T|T恤|卫衣|打底/i.test(text)) return false;
+    if(item.category==='外套' && !/防风|运动|训练|跑步|冲锋|羽绒|抓绒/.test(text)) return false;
+    if(item.category==='配饰' && !/帽|护腕|发带/.test(text)) return false;
   }
-  const base = [groups.上装, groups.下装, groups.鞋履];
-  if (base.some(group=>group.length===0)) return [];
-  const needsLayer = temperature < 18 || weather.min < 17;
-  const layers = deepWinter && groups.外套.length
-    ? groups.外套.filter(x => Number(x.item.warmth || 1) >= 3).slice(0,3)
-    : temperature >= 26 ? [null] : groups.外套.length && needsLayer ? groups.外套.slice(0,2) : [null, ...groups.外套.slice(0,1)];
-  const result = [];
-  for (const top of base[0]) for (const bottom of base[1]) for (const shoes of base[2]) for (const layer of (layers.length?layers:[null])) {
-    const primary = [top,bottom,shoes];
-    if (layer) primary.push(layer);
-    const accessory = groups.配饰[0];
-    const accessoryStyles = accessory && (accessory.item.styles || accessory.item.tags || []);
-    const accessoryMatch = accessory && (accessoryStyles.includes(wanted) || styleMatchScore(accessory.item, wanted) >= 3) && accessory.score >= 3;
-    const ids = primary.map(x=>x.item.id);
-    if (accessoryMatch) ids.push(accessory.item.id);
-    const colors = new Set(primary.map(x=>x.item.color));
-    let score = primary.reduce((sum,x)=>sum+x.score,0) * 1.6 / primary.length
-      + (layer ? (needsLayer ? 2 : temperature >= 23 ? -1.5 : .3) : 0)
-      + (colors.size >= 2 && colors.size <= 3 ? 1.5 : 0)
-      + (accessoryMatch ? .2 : 0);
-    if (deepWinter) {
-      if (!layer) score -= 14;
-      if (Number(top.item.warmth || 1) < 3) score -= 9;
-      if (layer && Number(layer.item.warmth || 1) < 3) score -= 6;
-      if (layer && !/羽绒|棉服|加厚|呢大衣/.test(layer.item.name)) score -= 2;
-    } else if (winter && !layer) {
-      score -= 2;
+  if(scene==='通勤上班' && /破洞|运动短裤|训练|瑜伽|降落伞|短裙|多口袋|棒球帽|拖鞋/.test(text)) return false;
+  if(scene==='正式汇报'){
+    if(/破洞|做旧|工装|降落伞|卫衣|帽|短裙|短裤|吊带|运动|涂鸦|多口袋|金属感|跑鞋|毛绒|拖鞋|厚底|亮面皱褶|机车|棒球|飞行员/.test(text)) return false;
+    if(item.category==='上装' && role!=='mid' && !/衬衫|衬衣|高领|翻领|POLO|西装|打底|针织衫|针织开衫/i.test(text)) return false;
+    if(role==='mid' && Number(item.formality ?? 3)<2) return false;
+    if(item.category==='鞋履' && !/乐福|皮鞋|玛丽珍|单鞋|高跟|靴|牛津鞋|德比|通勤|低跟/.test(text)) return false;
+    if(item.category==='下装' && !/直筒|西裤|通勤|西装|羊毛|加绒|中长裙|半身裙|阔腿|烟管/.test(text)) return false;
+    if(item.category==='配饰' && !/围巾|托特|公文|手提|腕表|丝巾|单肩包/.test(text)) return false;
+  }
+  if(['旅行出差','周末出游','居家休息'].includes(scene) && item.category==='鞋履' && /高跟|细跟/.test(text)) return false;
+  if(scene==='居家休息' && item.category==='配饰') return false;
+  switch(item.category) {
+    case '上装':
+      if (role) {
+        if (scene==='运动健身' || t>=21) return false;
+        if (role==='mid') return midLayer(item) && w>=2 && (t<14 || w<=2);
+        // 真丝、雪纺这类薄透内搭在 10°C 以下不能当保暖层，参考图里的丝衬衫也不该硬穿到 5°C。
+        if (t<=10 && /真丝|雪纺|镂空|薄款/.test(text)) return false;
+        return baseLayer(item) && (t<14 || w<=2) && (t<14 || !/加绒|毛绒|羊羔|加厚/.test(text));
+      }
+      if (/马甲|针织背心|叠穿背心/.test(text)) return false;
+      if (t<18 && /短袖|吊带|无袖|背心/.test(text)) return false;
+      if (t<=5) return w>=3;
+      if (t<=12) return w>=2;
+      if(t>=14 && /加绒|毛绒|绒领|羊羔|加厚/.test(text)) return false;
+      if (t>=20 && (w>=3 || /加绒|厚针织|羊绒|保暖/.test(text))) return false;
+      if (t>=26 && (w>1 || /毛衣|卫衣/.test(text) || /针织/.test(text) && !/短袖|无袖|吊带/.test(text))) return false;
+      return t<30 || /短袖|吊带|无袖|背心|亚麻|真丝|雪纺|短T/i.test(text) || /速干|T恤|POLO/i.test(text) && !/长袖/.test(text);
+    case '下装':
+      if (/连衣裙|高领长袖针织/.test(text)) return false;
+      if (t<18 && (/短裙|短裤|破洞|超短/.test(text) || item.length==='短款')) return false;
+      if (t<=0) return w>=3 && /加绒|加厚|保暖|羽绒|羊毛|棉裤/.test(text);
+      if (t<=8) return w>=2 && !/裙/.test(text);
+      // 12°C 上下还穿轻薄阔腿，风一吹就是“裤子偏薄”，薄料下装只在更暖时才放行。
+      if (t<=12) return w>=2 && !/轻薄|雪纺|薄款|松紧腰/.test(text);
+      if (t>=14 && /加绒|保暖|棉裤|绒里|加厚/.test(text)) return false;
+      return t<23 || w<=2;
+    case '外套':
+      if (t>=14 && /加绒|毛绒|绒领|羊羔|加厚/.test(text)) return false;
+      if (t<=0) return w>=3 && /羽绒|棉服|加厚|棉衣/.test(text) ||
+        t>=-5 && role==='stacked' && w>=4 && /大衣/.test(text);
+      if (t<=5) return w>=3 && /羽绒|棉服|加厚|棉衣|大衣|羊毛|羊绒/.test(text);
+      if (t<=8) return w>=3;
+      if (t<14) return w>=2 && w<4 && !/羽绒/.test(text);
+      return t<23 && w<=2 && !/棉服|羽绒|大衣|加绒/.test(text);
+    case '鞋履':
+      if (t<=0) return /雪地|加绒|棉鞋|保暖/.test(text);
+      if (t<=8) return /靴|加绒|棉鞋/.test(text) || w>=2 && !/凉鞋|单鞋|帆布/.test(text);
+      if (t>8 && /雪地|加绒|棉鞋|毛绒|羊羔|绒里/.test(text)) return false;
+      if (t>=23 && /靴/.test(text)) return false;
+      return t>=20 ? w<=2 && !/厚底靴|长靴/.test(text) : !/凉鞋|拖鞋/.test(text);
+    case '配饰': return !(t<=8 && /棒球帽/.test(text)) && (t<14 || !/羊绒|围巾|毛线帽|手套/.test(text));
+    default: return false;
+  }
+}
+function wardrobeGap(items,wanted,scene,weather,_profile='female',age=22) {
+  const t=weather.feels ?? weather.temp;
+  const needed=t<18?['上装','下装','鞋履','外套']:['上装','下装','鞋履'];
+  const bases=items.filter(i=>i.category==='上装' && wearable(i,t,scene,age,'base'));
+  const mids=items.filter(i=>i.category==='上装' && wearable(i,t,scene,age,'mid'));
+  const outers=items.filter(i=>i.category==='外套' && wearable(i,t,scene,age,'stacked'));
+  const stacks=outer=>bases.some(base=>mids.some(mid=>knitStack(base,mid,outer,t,weather.rain ?? 0)));
+  const stackedOuter=outers.some(stacks);
+  const indoorStack=stacks(null);
+  const gaps=needed.filter(c=>!items.some(i=>i.category===c && wearable(i,t,scene,age)) &&
+    !(['上装','外套'].includes(c) && (stackedOuter || indoorStack)));
+  const labels=t<=0?['厚内搭','保暖长裤','保暖鞋','厚棉服或羽绒服']:
+    t<=8?['保暖上装','长裤','保暖鞋','厚外套']:t>=26?['轻薄上装','轻薄下装','轻便鞋']:needed;
+  const specific=scene==='运动健身'?{鞋履:'跑鞋或训练鞋',下装:'运动裤',上装:'运动上衣',外套:'运动外套'}:
+    scene==='正式汇报' && t>8?{鞋履:'通勤鞋',下装:'西裤或通勤下装',上装:'衬衫或翻领上衣',外套:'通勤外套'}:{};
+  return '体感 '+t+'°C，'+scene+'还缺合适的'+gaps.map(c=>specific[c]||labels[needed.indexOf(c)]).join('、')+'。';
+}
+function toneOf(item) {
+  const c=(item.color || '')+' '+item.name;
+  const family=['黑','白','灰','蓝','棕','绿','红','黄','紫'].find((_,i)=>
+    [/黑|墨色/,/白|奶油|米色/,/灰|银/,/蓝|藏青|靛/,/棕|驼|卡其|咖|褐/,/绿|橄榄/,/红|粉|橘/,/黄|金色/,/紫/][i].test(c));
+  if (family) return family;
+  const rgb=/^#([a-f0-9]{6})$/i.exec(item.hex||'');
+  if (!rgb) return item.color||'未知';
+  const [r,g,b]=rgb[1].match(/../g).map(h=>parseInt(h,16));
+  const hi=Math.max(r,g,b), lo=Math.min(r,g,b);
+  if(hi-lo<27) return hi<65?'黑':hi>204?'白':'灰';
+  return hi===b?'蓝':hi===g?'绿':g>b+25?'棕':'红';
+}
+function styleComposition(primary,accessories,style,scene,outer,mid,t,slots=null) {
+  const [top,bottom,shoe]=primary.map(x=>x.item);
+  const layer=outer?.item;
+  const topLine=layer || mid?.item || top;
+  const upper=[topLine.name,topLine.length,topLine.silhouette].join(' ');
+  const lower=[bottom.name,bottom.silhouette,bottom.details].join(' ');
+  const palette=primary.map(x=>x.tone);
+  const [a,b,c]=palette;
+  const neutral=t=>['黑','灰','白','未知'].includes(t);
+  const hues=new Set(palette.filter(t=>!neutral(t)));
+  // 有参考图时，跑出参考色盘的那一件要单独扣分，不再只数“整身有几种彩色”。
+  const wanted=slots?Object.values(slots).filter(Boolean):[];
+  const inside=t=>!wanted.length||neutral(t)||wanted.includes(t);
+  const echo=c===a || c===outer?.tone || c===mid?.tone;
+  let bonus=echo?1.3:0;
+  let cue=echo?'鞋色呼应上身':a===b?'上下同色，用材质拉开层次':'保持上下身线条简洁';
+  if(wanted.length) bonus-=palette.filter(t=>!inside(t)).length*2.4;
+  else if(hues.size>1 && style!=='avant') bonus-=(hues.size-1)*1.7;
+  if(t<18){
+    const black=palette.filter(tone=>tone==='黑').length;
+    bonus-=Math.max(0,black-1)*2.4;
+    if(layer && /大衣/.test(layer.name)) bonus+=!inside(outer.tone)?1:outer.tone==='黑'?1:7;
+    else if(outer && !['黑','未知'].includes(outer.tone)) bonus+=inside(outer.tone)?1.2:0;
+  }
+  const patterned=primary.filter(x=>/格纹|条纹|印花|涂鸦|波点/.test(x.item.pattern+x.item.name)).length;
+  if(patterned>1 && style!=='avant') bonus-=3.5;
+  if(/宽松|阔腿|高腰/.test(lower) && /短款|修身|合身|短版/.test(upper)){
+    bonus+=1.8; cue='上身收短，下装留出量感';
+  }else if(/宽松|阔腿|直筒/.test(lower) && /宽松|廓形|落肩/.test(upper)){
+    if(['灰','白','蓝'].includes(a) && b==='蓝' && /牛仔|水洗/.test(lower)){
+      bonus+=2.2;
+      if(/细条纹|条纹衬衫/.test(top.name) && /阔腿|直筒/.test(lower) && !layer && ['campus','street'].includes(style)) bonus+=1.6;
+      cue=layer?'外套延续宽松轮廓，牛仔裤脚留出鞋面':'蓝调牛仔衔接宽松上装，露出手腕减轻量感';
+    }else if(['street','avant'].includes(style)){
+      bonus+=1; cue='宽松上下装，露出鞋面收住裤脚';
+    }else if(/长款/.test(upper)) bonus-=1;
+  }
+  if(scene==='正式汇报' || scene==='通勤上班'){
+    bonus+=primary.filter(x=>x.item.formality>=4).length*1.5;
+    if(top.formality>=4 && shoe.formality>=4) cue='上装与利落鞋型呼应，保留干净线条';
+  }
+  if(scene==='运动健身') cue='运动裤搭配运动鞋，方便迈步和屈膝';
+  if(scene==='正式汇报' && /西裤|通勤|西装裤/.test(lower)) cue=/衬衫|衬衣/.test(top.name)?'衬衫下摆收进腰线，延续通勤下装的利落线条':'下装保持利落，鞋面尽量简洁';
+  if(/阔腿|宽松/.test(lower) && /厚底|运动鞋|板鞋|老爹鞋/.test(shoe.name)) bonus+=.65;
+  if(/金属|多口袋|降落伞/.test(lower) && ['retro','romantic','formal','campus'].includes(style)) bonus-=2;
+  if(/高跟|细跟/.test(shoe.name) && /运动|机能|工装|降落伞/.test(lower+' '+upper)) bonus-=3;
+  if(mid) cue=/开衫/.test(mid.item.name)?'开衫留出领口，让内搭露出一层':'针织中层露出内搭领口，袖口保持利落';
+  let accessory=null,best=1.6;
+  for (const x of accessories){
+    if(/棒球帽|鸭舌帽/.test(x.item.name) && !['campus','street'].includes(style) && !['运动健身','周末出游'].includes(scene)) continue;
+    const matches=palette.includes(x.tone);
+    const anchor=['灰','白','蓝'].includes(a) && b==='蓝' && x.tone==='黑' && /包/.test(x.item.name);
+    const score=x.score*.38+(matches?1.6:0)+(anchor?3:0)+(/围巾|手套/.test(x.item.name)?2.3:0)+
+      (neutral(x.tone) ? .3 : matches ? 0 : -1.2);
+    if(score>best){ best=score; accessory=x.item; }
+  }
+  if(accessory) bonus+=Math.min(1,best*.18);
+  return {bonus,cue,accessory};
+}
+function buildCandidates(items, wanted, scene, weather, _profile='female', age=22, visualBonus=null) {
+  const t=weather.feels ?? weather.temp;
+  const rank=(category,role='')=>items
+    .filter(item=>item.category===category && wearable(item,t,scene,age,role))
+    .map(item=>({item,tone:toneOf(item),score:itemScore(item,wanted,scene,weather,age,role==='stacked'?'':role)+(visualBonus?visualBonus(item,role):0)}))
+    .sort((a,b)=>b.score-a.score);
+  const groups=Object.fromEntries(categories.map(category=>[category,rank(category).slice(0,8)]));
+  const bases=rank('上装','base').slice(0,8);
+  const mids=rank('上装','mid').slice(0,5);
+  const outerChoices=rank('外套','stacked');
+  // 雨天先检查鞋面，避免正式度过滤提前删去仅剩的耐雨鞋型。
+  if(weather.rain>=60){
+    const dry=groups.鞋履.filter(x=>!/帆布|麂皮|玛丽珍|网面|高跟|细跟/.test([x.item.name,x.item.material,x.item.details].join(' ')));
+    if(dry.length) groups.鞋履=dry;
+  }
+  // 有适合汇报的单品时，不让风格分把牛仔、运动鞋等挤到前面。
+  if(scene==='正式汇报' || scene==='通勤上班'){
+    const prioritize=(slot,re)=>{
+      const refined=groups[slot].filter(x=>re.test(x.item.name));
+      if(refined.length) groups[slot]=refined;
+    };
+    prioritize('下装',/西裤|通勤|西装裤|烟管裤|直筒西装裙|包臀裙/);
+    prioritize('鞋履',/乐福|牛津鞋|德比|通勤|低跟|皮鞋|短靴|切尔西/);
+    prioritize('外套',/西装|风衣|大衣|羽绒|棉服/);
+    if(scene==='正式汇报') prioritize('上装',/衬衫|衬衣|高领|翻领|POLO/i);
+  }
+  const mustLayer=t<18;
+  const preferLayer=mustLayer || t<23 && (weather.min<16 || weather.rain>=60);
+  const outerPriority=x=>t<18?(x.tone==='黑'?0:1.2)+(/大衣/.test(x.item.name)?3:0):0;
+  const sortOuters=choices=>[...choices].sort((a,b)=>b.score+outerPriority(b)-a.score-outerPriority(a)).slice(0,6);
+  const layers=sortOuters(groups.外套);
+  if(!mustLayer) layers.unshift(null);
+  const stackedOuters=['正式汇报','通勤上班'].includes(scene)?
+    outerChoices.filter(x=>/西装|风衣|大衣|羽绒|棉服/.test(x.item.name)):[];
+  const eligibleOuters=[null,...sortOuters(stackedOuters.length?stackedOuters:outerChoices)];
+  const combinations=[];
+  for(const top of groups.上装) for(const outer of layers) combinations.push({top,outer,mid:null});
+  for(const top of bases) for(const mid of mids){
+    for(const outer of eligibleOuters){
+      if(top.item.id!==mid.item.id && knitStack(top.item,mid.item,outer?.item,t,weather.rain ?? 0)){
+        combinations.push({top,outer,mid});
+      }
     }
-    result.push({ids, score});
   }
-  return result.sort((a,b)=>b.score-a.score).slice(0,12).map((look,i)=>({ ...look,id:'look-'+(i+1) }));
+  const pool=[];
+  const style=styleById(wanted)?.baseStyle || wanted;
+  // 参考图给的是“部位→颜色”，不是一袋颜色。核对每一件自己该是什么色，再管整身是否跑出参考色盘。
+  const slots=visualBonus?.slots || null;
+  const accents=['红','粉','黄','紫','绿'],neutrals=['黑','白','灰'];
+  const palette=slots?Object.values(slots):[];
+  const accentFree=palette.length>0 && !palette.some(t=>accents.includes(t));
+  const align=(entry,slot)=>{
+    if(!slots || !entry) return 0;
+    const want=slots[slot],tone=entry.tone;
+    const close=neutrals.includes(tone)||palette.includes(tone);
+    // 想要的部位颜色对上最好；黑灰白和参考色盘里的同色系可以接受；跑出色盘才重罚。
+    if(want) return tone===want?2:close?-0.6:-2.4;
+    // 参考图这个部位没写颜色时，只要求别跑出整张图的色盘。
+    return neutrals.includes(tone)?0:palette.includes(tone)?1:-1.6;
+  };
+  for(const {top,outer,mid} of combinations) for(const bottom of groups.下装) for(const shoes of groups.鞋履){
+    const primary=[top,bottom,shoes];
+    if(outer) primary.push(outer);
+    if(mid) primary.push(mid);
+    const {bonus,cue,accessory}=styleComposition(primary,groups.配饰,style,scene,outer,mid,t,slots);
+    const ids=primary.map(x=>x.item.id);
+    const tone=align(top,'base')+align(bottom,'bottom')+align(shoes,'shoe')+align(outer,'outer')+align(mid,'mid');
+    const score=primary.reduce((sum,x)=>sum+x.score,0)*2/primary.length+
+      (outer?(preferLayer?1.5:-2):0)+(mid?(t<=14?3.2:1.7):0)+bonus+tone;
+    pool.push({ids,score,cue,primary,accessory,outer,mid,midId:mid?.item.id});
+  }
+  // 先择优，再降低上装、下装和鞋重复的优先级。同一套只换配饰不算新方案。
+  const chosen=[];
+  const uses=new Map();
+  const pairs=new Set();
+  const wornExtras=new Set();
+  while(pool.length && chosen.length<12){
+    let best=-Infinity,idx=-1;
+    for(const [i,look] of pool.entries()){
+      const [a,b,c]=look.ids;
+      const penalty=(uses.get(a)||0)*2.8+(uses.get(b)||0)*2.1+(uses.get(c)||0)*.8+
+        (uses.get(look.outer?.item.id)||0)*(t<18?4.6:.8)+(uses.get(look.midId)||0)*.65;
+      const score=look.score-penalty-(pairs.has(JSON.stringify([a,b]))?5:0);
+      if(score>best){best=score; idx=i;}
+    }
+    if(idx<0) break;
+    const [{primary,accessory,outer,mid,...look}]=pool.splice(idx,1);
+    if(accessory){
+      const repeat=wornExtras.has(accessory.id) && !/围巾|手套|毛线帽/.test(accessory.name);
+      const extra=repeat?styleComposition(primary,groups.配饰.filter(x=>!wornExtras.has(x.item.id)),style,scene,outer,mid,t,slots).accessory:accessory;
+      if(extra){look.ids.push(extra.id);wornExtras.add(extra.id);}
+    }
+    pairs.add(JSON.stringify(look.ids.slice(0,2)));
+    look.ids.forEach(id=>uses.set(id,(uses.get(id)||0)+1));
+    chosen.push({...look,id:'look-'+(chosen.length+1),score:Number(best.toFixed(2))});
+  }
+  return chosen;
 }
 function sampleLooks(candidates, items, weather, style, scene) {
-  const variation = [];
-  const names = ['轻松出门','利落一点','换个感觉'];
-  for (const look of candidates) {
-    if (variation.length >= 3) break;
-    const mainPair = look.ids.slice(0,2).join();
-    if (variation.some(prev=>prev.ids.slice(0,2).join()===mainPair)) continue;
-    variation.push(look);
-  }
-  for (const look of candidates) {
-    if (variation.length >= 3) break;
-    if (!variation.some(prev=>prev.id===look.id)) variation.push(look);
-  }
-  return variation.map((look,i)=>{
-    const pieces = look.ids.map(id=>items.find(item=>item.id===id));
-    const top = pieces.find(item=>item.category==='上装');
-    const bottom = pieces.find(item=>item.category==='下装');
-    const layer = pieces.find(item=>item.category==='外套');
-    const temp = weather.feels ?? weather.temp;
-    const cold = temp <= 8;
-    const reason = [
-      (top?.name || '上装')+'配'+(bottom?.name || '下装')+'，主色为'+(top?.color || '基础色')+'和'+(bottom?.color || '基础色')+'。',
-      cold
-        ? (layer ? '体感 '+temp+'°C，用'+layer.name+'压住温度，内搭选'+top.name+'，不靠短袖硬扛。' : '体感 '+temp+'°C，优先保暖内搭和长裤。')
-        : '适合约 '+temp+'°C 的体感温度。',
-      scene==='正式汇报' ? '用于汇报时，优先选择线条利落的鞋裤。' : '可作为「'+scene+'」的'+style+'搭配。'
-    ].join('');
-    return {...look, title:names[i],reason};
+  return candidates.slice(0,3).map(look=>{
+    const pieces=look.ids.map(id=>items.find(i=>i.id===id));
+    const [top,bottom]=pieces;
+    const layer=pieces.find(item=>item.category==='外套');
+    const t=weather.feels ?? weather.temp;
+    const mid=pieces.find(item=>item.id===look.midId);
+    const tip=mid?top.name+'叠穿'+mid.name+(layer?'，外搭'+layer.name:''):
+      layer?'搭配'+layer.name+(t>=18?'，升温后可脱下':''):
+      t>=26?'轻装出门，减少叠穿':weather.min<16?'早晚温差大，出门留意降温':'单穿上装';
+    const reason='体感 '+t+'°C，'+tip+'。'+look.cue+'。'+(weather.rain>=60?'降雨概率高，记得带伞。':'');
+    return {...look,title:[top.color,bottom.color].filter(Boolean).join(' × ')||style,reason};
   });
 }
-
 
 const icons = {
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11 1.5 1.5M19 5l-1.5 1.5m-11 11L5 19"/>',
@@ -581,8 +1472,8 @@ const pages = [
 ];
 const main = document.querySelector('#main');
 const navigation = document.querySelector('#nav');
-const defaults = {items:seedItems, profile:seedProfile, customStyles:[], style:'campus', styleRef:null, city:'深圳', scene:'日常上课', fit:demoFit, seedVersion:11};
-const CURATED_SEED_VERSION = 11;
+const defaults = {items:seedItems, profile:seedProfile, customStyles:[], style:'campus', styleRef:null, city:'深圳', scene:'日常上课', fit:demoFit, seedVersion:14};
+const CURATED_SEED_VERSION = 14;
 const legacySeedIds = new Set(['tee','blue','polo','blazer','jean','trouser','skirt','bag','cap','bomber']);
 const curatedSeedIds = new Set(seedItems.map(item=>item.id));
 const presetStyleIds = new Set(styles.map(s=>s.id));
@@ -684,10 +1575,27 @@ async function api(path, body, timeout = 20000){
   } finally { clearTimeout(timer); }
 }
 function pageHead(title,subtitle,action=''){
-  return '<div class="page-head"><div><h1>'+title+'</h1><p class="subhead">'+subtitle+'</p></div>'+action+'</div>';
+  return '<div class="page-head"><div><span class="kicker">'+({closet:'WARDROBE',style:'STYLE NOTES',avatar:'PORTRAIT',tryon:'FITTING ROOM'}[route()]||'YIXU')+'</span><h1>'+title+'</h1><p class="subhead">'+subtitle+'</p></div>'+action+'</div>';
 }
-function piece(item, extra=''){
-  return '<div class="piece '+extra+'">'+(item?.photo ? '<img src="'+safe(item.photo)+'" alt="'+safe(item.name)+'">' : icon('hanger'))+'</div>';
+function piece(item, extra='', slot=''){
+  return '<div class="piece '+extra+'">'+(item?.photo ? '<img src="'+safe(item.photo)+'" alt="'+safe(item.name)+'">' : icon('hanger'))+
+    (slot?'<span class="piece-slot">'+safe(slot)+'</span>':'')+'</div>';
+}
+const outfitOrder=['上装','中层','外套','下装','鞋履','配饰'];
+function outfitSlots(ids,midId){
+  const items=ids.map(itemById).filter(Boolean);
+  return Object.fromEntries(outfitOrder.map(slot=>[slot,items.find(item=>
+    slot==='中层'?item.id===midId && item.category==='上装':item.id!==midId && item.category===slot)]));
+}
+function readFit(form){
+  const fields=new FormData(form);
+  const ids=outfitOrder.map(slot=>fields.get(slot)).filter(Boolean);
+  const midId=fields.get('中层')||null;
+  if(midId && midId===fields.get('上装')){
+    notice('请选择不同的上装和中层。');
+    return null;
+  }
+  return {ids,midId};
 }
 function refreshLooks(){
   const {items,style,scene}=state.data;
@@ -701,23 +1609,29 @@ function refreshLooks(){
   state.lookPreviewError='';
 }
 
+function temperatureStudy(){
+  const {items,style,scene,profile}=state.data;
+  return [-5,17,30].map(t=>{
+    const weather={feels:t,temp:t,min:t,max:t,rain:0};
+    const [choice]=buildCandidates(items,style,scene,weather,profile.gender,profile.age);
+    const heading='<h3>'+t+'°C</h3>';
+    if(!choice) return '<article>'+heading+'<p>'+safe(wardrobeGap(items,style,scene,weather,profile.gender,profile.age))+'</p></article>';
+    const parts=Object.values(outfitSlots(choice.ids,choice.midId)).filter(Boolean);
+    return '<article>'+heading+'<div class="study-items">'+parts.map(x=>piece(x)).join('')+'</div><p>'+
+      safe(parts.map(x=>x.name).join(' · '))+'</p><small>'+safe(choice.cue)+'</small></article>';
+  }).join('');
+}
 function renderToday(){
   const {weather:w,data:d}=state;
   const weatherIcon=weatherIconName(w.code);
   const stats=Number.isFinite(w.rain)?' · 降水 '+w.rain+'%':'';
   const lookCards=state.looks?.map((look,i)=>{
-    const pieces=look.ids.map(itemById).filter(Boolean);
-    const top=pieces.find(item=>item.category==='上装');
-    const bottom=pieces.find(item=>item.category==='下装');
-    const shoes=pieces.find(item=>item.category==='鞋履');
-    const outer=pieces.find(item=>item.category==='外套');
-    const cold=(w.feels??w.temp)<=8;
-    const shown=(cold&&outer?[top,bottom,outer,shoes]:[top,bottom,shoes]).filter(Boolean);
-    const extras=pieces.filter(item=>!shown.includes(item));
-    const gridClass=shown.length>=4?'four':'three';
+    const slots=outfitSlots(look.ids,look.midId);
+    const top=slots.上装, bottom=slots.下装;
+    const shown=Object.entries(slots).filter(([,item])=>item);
+    const gridClass=['','','','three','four','five','six'][shown.length];
     return '<article class="look"><div class="look-images '+gridClass+'"><span class="look-label">'+(i===0?'优先搭配':i===1?'备选搭配':'风格变化')+'</span>'+
-      shown.map(x=>piece(x)).join('')+'</div><div class="look-body"><h3>'+safe(look.title)+'</h3><p>'+safe(look.reason)+'</p>'+
-      (extras.length?'<p class="look-extra">另搭 '+safe(extras.map(item=>item.name).join('、'))+'</p>':'')+
+      shown.map(([slot,item])=>piece(item,'',slot)).join('')+'</div><div class="look-body"><h3>'+safe(look.title)+'</h3><p>'+safe(look.reason)+'</p>'+
       (i===0 && state.lookPreviewPending?'<p class="hint">正在生成这套的形象试穿图…</p>':'')+
       (i===0 && state.lookPreview?.lookId===look.id?'<img class="look-preview" src="'+safe(state.lookPreview.image)+'" alt="推荐搭配的形象试穿图" style="width:100%;max-height:420px;object-fit:contain;border-radius:10px;margin:8px 0;background:#f3f2e8">':'')+
       (i===0 && state.lookPreviewError?'<p class="message">'+safe(state.lookPreviewError)+'</p>':'')+
@@ -727,22 +1641,23 @@ function renderToday(){
         :'')+'</div></article>';
   }).join('');
   return '<section class="hero"><div class="hero-copy"><div class="hero-meta"><b>'+icon('pin')+safe(d.city)+'</b><span>'+cnDate()+'</span></div>'+
-    '<div><h1>今天，<em>穿什么？</em></h1><p>从自己的衣橱出发，按天气、场合和喜欢的风格搭一套。</p></div>'+
+    '<h1 lang="en">Daily <em>Edit</em></h1>'+
     '<div class="weather"><div class="weather-main">'+icon(weatherIcon)+'<strong>'+w.temp+'°</strong></div>'+
     '<div class="weather-detail"><span>'+weatherText(w.code)+' · 体感 '+w.feels+'°C</span><small>'+w.min+'–'+w.max+'°C'+stats+'</small>'+
-    '<small class="weather-credit">'+(w.source==='live'?'数据 Open-Meteo'+(state.weatherUpdated?' · 更新于 '+cnTime(state.weatherUpdated):''):'示例数据 · 刷新可获取实时天气')+'</small></div>'+
-    '<div class="weather-side"><span class="weather-source">'+(state.weatherPending?'查询中…':sourceLabel(w.source))+'</span>'+
-    '<button type="button" class="weather-refresh" data-action="weather" '+(state.weatherPending?'disabled':'')+'>'+(state.weatherPending?'获取中':'刷新')+'</button></div></div></div>'+
-    '<figure class="hero-image"><img src="'+assets.editorial+'" alt="浅蓝衬衫与深灰半裙的搭配示例"></figure></section>'+
-    '<section class="layout"><form class="panel controls" id="recommend"><h2>穿搭条件</h2><div class="controls-fields">'+
+    '<small class="weather-credit" title="'+safe(state.weatherIssue||'')+'">'+(w.source==='live'?'Open-Meteo'+(state.weatherUpdated?' · 更新于 '+cnTime(state.weatherUpdated):''):(state.weatherIssue?'示例天气 · 暂时无法获取实时数据':'示例天气'))+'</small></div>'+
+    '<div class="weather-side"><button type="button" class="weather-refresh" data-action="weather" '+(state.weatherPending?'disabled':'')+'>'+(state.weatherPending?'获取中':'刷新')+'</button></div></div>'+
+    '<form class="panel controls" id="recommend"><h2>今日穿搭</h2><div class="controls-fields">'+
     field('城市','<select name="city">'+choose(Object.keys(cities),d.city)+'</select>')+
-    field('穿搭对象','<select name="gender">'+choose([['female','女'],['male','男']],d.profile?.gender==='male'?'male':'female')+'</select>')+
+    field('年龄','<input name="age" type="number" min="15" max="35" step="1" required inputmode="numeric" aria-label="年龄（15 至 35 岁）" value="'+d.profile.age+'">')+
     field('出门场合','<select name="scene">'+choose(occasions,d.scene)+'</select>')+
     field('偏好风格','<select name="style">'+choose(allStyles().map(s=>[s.id,s.name]),d.style)+'</select>')+
     '</div><button type="submit" class="btn light wide" '+(state.lookPending?'disabled':'')+'>'+icon('spark')+(state.lookPending?'正在搭配…':'生成今日穿搭')+'</button>'+
-    (state.weatherIssue?'<p class="message">'+safe(state.weatherIssue)+'</p>':'')+'</form>'+
-    '<div><div class="section-head"><div><h2>为你推荐</h2><p class="subhead">搭配取自衣橱现有的 '+d.items.length+' 件单品</p></div><span class="status">'+sourceLabel(state.lookSource,state.lookCached)+'</span></div>'+
-    (lookCards?'<div class="looks">'+lookCards+'</div>':'<div class="empty">添加至少一件上装、一件下装和一双鞋，再生成穿搭。 <a href="#closet"><u>前往衣橱</u></a></div>')+'</div></section>';
+    '</form></div>'+
+    '<div class="hero-art"><figure class="hero-image"><img src="'+assets.editorial+'" alt="浅蓝衬衫与深灰半裙的搭配示例"><figcaption>LOOKBOOK　/　灵感示例</figcaption></figure>'+
+    '<div class="hero-details" aria-hidden="true">'+[assets.blue,assets.skirt,assets.loafer].map(src=>'<div><img src="'+src+'" alt=""></div>').join('')+'</div></div></section><section class="layout">'+
+    '<div><div class="section-head"><div><span class="kicker">YOUR LOOKS</span><h2>为你推荐</h2><p class="subhead">搭配取自衣橱现有的 '+d.items.length+' 件单品</p></div><span class="status">'+sourceLabel(state.lookSource,state.lookCached)+'</span></div>'+
+    '<details class="study"><summary>同一衣橱，换个温度会怎么穿？</summary><p>模拟体感 · 无雨 · '+safe(d.scene)+' / '+safe(styleTitle(d.style))+'　按本地规则各选一套，不改变今日天气。</p><div class="study-grid"></div></details>'+
+    (lookCards?'<div class="looks">'+lookCards+'</div>':'<div class="empty">'+safe(wardrobeGap(d.items,d.style,d.scene,state.weather,d.profile.gender,d.profile.age))+' <a href="#closet"><u>前往衣橱</u></a></div>')+'</div></section>';
 }
 function renderCloset(){
   const names=['全部',...categories];
@@ -779,51 +1694,6 @@ function renderStyle(){
     styleReadout(ref)+'</section></div>';
 }
 const dims=[['height','身高',120,210],['shoulder','肩宽',25,65],['chest','胸围',55,150],['waist','腰围',45,145],['hips','臀围',55,160]];
-const profilePresets={
-  female:{height:165,shoulder:39,chest:84,waist:68,hips:92},
-  male:{height:175,shoulder:44,chest:94,waist:80,hips:92}
-};
-const genderTitle = value => value==='male'?'男性':'女性';
-function avatarSvg(p,items=[]){
-  const male=p.gender==='male';
-  const frame=270*bounds(p.height,120,210)/165;
-  const y=339-frame;
-  const shoulder=bounds(p.shoulder,25,65)*(male?1.08:.95);
-  const chest=bounds(p.chest,55,150)*(male?.4:.38);
-  const waist=bounds(p.waist,45,145)*(male?.36:.38);
-  const hips=bounds(p.hips,55,160)*(male?.36:.39);
-  const neck=y+56;
-  const mid=y+105;
-  const pelvis=y+127;
-  const armStart=shoulder-6;
-  const armEnd=shoulder*1.47-4;
-  const top=items.find(x=>x.category==='上装');
-  const outer=items.find(x=>x.category==='外套');
-  const lower=items.find(x=>x.category==='下装');
-  const shoes=items.find(x=>x.category==='鞋履');
-  const skirt=lower?.name.includes('裙');
-  const skin='#d3bda6';
-  const hair=male
-    ? '<path d="M135 '+(y+22)+'q2 -19 20 -19q18 0 20 19q-9 -8 -20 -7q-11 -1 -20 7Z" fill="#40352d"/>'
-    : '<path d="M140 '+(y+23)+'q-3 -22 15 -23q21 0 18 24q-12 -3 -17 -13q-5 9 -16 12Z" fill="#40352d"/>';
-  const topColor=color((outer || top)?.hex ?? '#e0dece');
-  const lowerColor=color(lower?.hex??'#d6d5c5');
-  const shoeColor=color(shoes?.hex??'#75695a');
-  const coordinate=(x,yy)=>x+','+yy;
-  const pts=points=>points.map(([x,yy])=>coordinate(x,yy)).join(' ');
-  return '<svg class="avatar" viewBox="0 0 310 375" role="img" aria-label="'+genderTitle(p.gender)+'二维比例形象"><defs><pattern id="grid-avatar" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0v20" fill="none" stroke="#98987c" stroke-opacity=".16"/></pattern></defs>'+
-    '<path d="M40 24h230v319H40Z" fill="url(#grid-avatar)"/><ellipse cx="155" cy="343" rx="70" ry="9" fill="#aca993" opacity=".22"/>'+
-    '<path d="M73 '+(y+3)+'v'+(frame-4)+'m-4 0h8m-8 '+(4-frame)+'h8" stroke="#949780" fill="none"/>'+
-    '<text x="65" y="'+(y+frame/2)+'" fill="#5d6551" font-size="11" text-anchor="end">'+Number(p.height)+' cm</text>'+
-    '<path d="M'+coordinate(155-armStart,neck+11)+'L'+coordinate(155-armEnd,neck+79)+
-    'M'+coordinate(155+armStart,neck+11)+'L'+coordinate(155+armEnd,neck+79)+'" stroke="'+skin+'" stroke-width="13" stroke-linecap="round" fill="none"/>'+
-    '<rect x="146" y="'+(y+35)+'" width="18" height="22" rx="6" fill="'+skin+'"/><ellipse cx="155" cy="'+(y+23)+'" rx="'+(male?21:20)+'" ry="24" fill="#40352d"/><ellipse cx="156" cy="'+(y+27)+'" rx="'+(male?16:15)+'" ry="19" fill="'+skin+'"/>'+hair+
-    '<polygon fill="'+lowerColor+'" stroke="#1b261c33" points="'+(skirt?pts([[155-waist,pelvis-9],[155+waist,pelvis-9],[155+hips+14,306],[155-hips-14,306]]):pts([[155-waist,pelvis-11],[155+waist,pelvis-11],[155+hips,pelvis+9],[155+hips*.8,332],[157,332],[155,pelvis+25],[153,332],[155-hips*.8,332],[155-hips,pelvis+9]]))+'"/>'+
-    (skirt?'<path d="M140 307v25m31-25v25" stroke="'+skin+'" stroke-width="11"/>':'')+
-    '<polygon points="'+pts([[143,neck-6],[155-shoulder,neck+3],[155-shoulder-8,neck+23],[155-chest,neck+25],[155-waist,mid],[155-waist-5,pelvis],[155+waist+5,pelvis],[155+waist,mid],[155+chest,neck+25],[155+shoulder+8,neck+23],[155+shoulder,neck+3],[167,neck-6],[155,neck+2]])+'" fill="'+topColor+'" stroke="#1b261c33"/>'+
-    (outer ? '<path d="M155 '+(neck+2)+'v'+(pelvis-neck-2)+'" stroke="#ffffff66" stroke-width="2"/>' : '')+
-    '<path d="M126 332q9-4 23 0v7h-25Zm34 0q14-4 22 0l3 7h-25Z" fill="'+shoeColor+'"/></svg>';
-}
 function bounds(n,min,max){return Math.min(max,Math.max(min,Number(n)||min));}
 function avatarPlaceholder(note='上传一张正面全身照，生成写实形象'){
   return '<div class="avatar-empty"><div class="camera">＋</div><b>暂无照片预览</b><small>'+safe(note)+'</small></div>';
@@ -839,34 +1709,46 @@ function renderAvatar(){
     '<button class="btn wide" type="submit">保存试衣照片设置</button></form></div>';
 }
 function renderTryon(){
-  const fit=state.data.fit.map(itemById).filter(Boolean);
-  const isSample=fit.length===demoFit.length && demoFit.every(id=>state.data.fit.includes(id));
+  const fit=outfitSlots(state.data.fit,state.data.fitMidId);
+  const selected=Object.entries(fit).filter(([,item])=>item);
+  const isSample=!fit.中层 && selected.length===demoFit.length && demoFit.every(id=>state.data.fit.includes(id));
   const photo=state.tryResult || (isSample?assets.fit:'');
   const p=state.data.profile;
   return pageHead('虚拟试衣间','从推荐带入一套搭配，或手动挑选衣橱单品。')+
     '<div class="split"><section class="panel stack"><h2>试穿搭配</h2><form id="try-on">'+
-    '<div class="form-grid">'+categories.map(cat=>{
-      const matches=state.data.items.filter(i=>i.category===cat).map(i=>[i.id,i.name]);
-      return field(cat,'<select name="'+cat+'">'+choose([['','未选择'],...matches],fit.find(i=>i.category===cat)?.id||'')+'</select>');
+    '<div class="form-grid">'+outfitOrder.map(slot=>{
+      const matches=state.data.items.filter(item=>slot==='中层'?item.category==='上装' && midLayer(item):item.category===slot)
+        .map(item=>[item.id,item.name]);
+      return field(slot,'<select name="'+slot+'">'+choose([['','未选择'],...matches],fit[slot]?.id||'')+'</select>');
     }).join('')+'</div><div class="actions">'+button('查看搭配示例','data-action="demo-fit"','ghost')+
     '<button class="btn" type="submit" '+(state.tryPending?'disabled':'')+'>'+icon('mirror')+'更新预览</button></div></form>'+
     '<details '+(state.tryPending||state.tryError?'open':'')+'><summary>AI 照片试穿</summary>'+
-    '<form id="cloud-try" class="stack"><p class="hint">使用已保存的正面全身照和当前搭配的上、下装图片。未保存全身照时使用示例模特。</p>'+
+    '<form id="cloud-try" class="stack"><p class="hint">使用正面全身照和已选衣物图片。未保存全身照时使用示例模特。</p>'+
     '<label style="display:flex;align-items:flex-start;gap:7px;font-size:.84rem;line-height:1.4"><input type="checkbox" name="includeExtras" '+(state.data.tryonExtras?'checked':'')+' style="margin-top:2px">把已选的外套、鞋履、配饰也拼进试穿图（搭配板）</label>'+
-    '<p class="hint">不勾选时只用上装 + 下装，是当前最稳的路径；勾选后会把多件单品拼成一张搭配板，仍然只调用一次。鞋履通常能进图，帽子/项链等配饰的位置可能不稳，第一次用建议先试一次。自动推荐的第一套预览仍只用上装 + 下装。</p>'+
+    '<p class="hint">选了中层会自动加入试穿。多件单品会拼成一张搭配板，一次生成试穿图。</p>'+
     '<p class="hint">'+(state.ai?(state.aiMock?'Mock 模式用示例结果演示换装流程，不会上传真实照片。':'生成时会将人物图和搭配图发送给试衣服务。请使用有权处理的照片。'):'离线版提供示例照片和二维上身预览。')+'</p>'+
     '<button class="btn" type="submit" '+(!state.ai||state.tryPending?'disabled':'')+'>'+(state.tryPending?'生成中 · '+safe(state.tryTask||'正在提交'):'生成 AI 试穿图')+'</button>'+
     (state.tryError?'<p class="message error">'+safe(state.tryError)+'</p>':'')+'</form></details></section>'+
     '<section class="panel stack"><div class="section-head"><h2>上身预览</h2><span class="status">'+(state.tryResult?(state.aiMock?'AI 试穿图 · 示例':'AI 试穿图'):isSample?'示例照片':'待生成')+'</span></div>'+
-    (fit.length?'<div class="tryin">'+fit.map(i=>piece(i)).join('')+'</div>':'')+
+    (selected.length?'<div class="tryin">'+selected.map(([slot,item])=>piece(item,'',slot)).join('')+'</div>':'')+
     '<figure class="preview '+(photo?'tryon-photo':'profile-preview')+'">'+(photo?'<img src="'+safe(photo)+'" alt="'+(isSample&&!state.tryResult?'白 T 恤、牛仔裤与帆布鞋的试穿示例':'本次生成的 AI 试穿图')+'">':avatarPlaceholder('先选好上装和下装，再生成试穿图'))+'</figure>'+
-    '<p class="hint">'+(state.tryResult?(state.tryUsedBoard?'照片参考图根据人物图 + 搭配板生成，外套、鞋履和配饰会一起参与。':'照片参考图根据上装与下装生成，鞋履和配饰以上方单品图为准。'):isSample?'示例照片用于展示这个固定组合。':'上传正面全身照后生成照片质感的试穿图。')+'</p></section></div>';
+    '<p class="hint">'+(state.tryResult?(state.tryUsedBoard?'照片参考图根据人物图与本次选定的搭配板生成。':'照片参考图根据上装与下装生成，鞋履和配饰以上方单品图为准。'):isSample?'示例照片用于展示这个固定组合。':'上传正面全身照后生成照片质感的试穿图。')+'</p></section></div>';
 }
 const renderers={today:renderToday,closet:renderCloset,style:renderStyle,avatar:renderAvatar,tryon:renderTryon};
 function render(){
   const active=route();
   navigation.innerHTML=pages.map(([id,name,glyph])=>'<a class="nav-link" href="#'+id+'"'+(id===active?' aria-current="page"':'')+'>'+icon(glyph)+name+'</a>').join('');
+  const wasOpen=main.querySelector('.study')?.open;
   main.innerHTML=renderers[active]();
+  window.Inspiration?.mount(active,main);
+  const study=main.querySelector('.study');
+  if(study){
+    study.addEventListener('toggle',()=>{
+      const grid=study.querySelector('.study-grid');
+      if(study.open && !grid.children.length) grid.innerHTML=temperatureStudy();
+    });
+    if(wasOpen) study.open=true;
+  }
 }
 function renderIf(page){if(route()===page) render();}
 async function imageFile(file){
@@ -914,6 +1796,23 @@ function itemDialog(item){
   const form=dialog.querySelector('form');
   const feedback=form.querySelector('[data-feedback]');
   const photoUpload=form.elements['item-photo'];
+  const tools=document.createElement('div');
+  tools.className='actions';
+  form.querySelector('img').after(tools);
+  const showTools=()=>{
+    tools.innerHTML=draft.photo?button('白底裁切','data-outline','ghost')+(draft.originalPhoto?button(draft.photo===draft.originalPhoto?'使用白底图':'查看原图','data-original','text'):''):'';
+    form.querySelector('img').src=draft.photo||'';
+    if(draft.originalPhoto)feedback.textContent=draft.photo===draft.originalPhoto?'原图预览，可切回白底图。':'当前为白底展示图，补全的细节可能与原图有差异。';
+  };
+  tools.onclick=e=>{
+    const btn=e.target.closest('button');if(!btn)return;
+    e.preventDefault();
+    if(btn.hasAttribute('data-original')){draft.photo=draft.photo===draft.originalPhoto?draft.cleanPhoto:draft.originalPhoto;showTools();}
+    else outlinePhoto(draft.originalPhoto||draft.photo,clean=>{
+      delete draft.visualKey;draft.originalPhoto ||= draft.photo;draft.photo=draft.cleanPhoto=clean;showTools();
+    });
+  };
+  showTools();
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
   photoUpload.onchange=async ()=>{
     if (!photoUpload.files[0]) return;
@@ -923,6 +1822,7 @@ function itemDialog(item){
     analyze.disabled=true;
     try{
       draft.photo=await imageFile(photoUpload.files[0]);
+      delete draft.cleanPhoto;delete draft.originalPhoto;delete draft.box;delete draft.visualKey;showTools();
       const preview=form.querySelector('img');
       preview.src=draft.photo;
       preview.hidden=false;
@@ -967,7 +1867,7 @@ function itemDialog(item){
     const chosenStyles=formData.getAll('styles').filter(id=>styleExists(id));
     if(!fields.name.trim() || !fields.color.trim()){feedback.textContent='请填写名称和颜色。';return;}
     if(!chosenStyles.length){feedback.textContent='请至少选择一个风格标签。';return;}
-    const record={id:item?.id||newId(),name:fields.name.trim(),category:fields.category,color:fields.color.trim(),hex:fields.hex,warmth:Number(fields.warmth),
+    const record={visualKey:draft.visualKey,originalPhoto:draft.originalPhoto,cleanPhoto:draft.cleanPhoto,box:draft.box,id:item?.id||newId(),name:fields.name.trim(),category:fields.category,color:fields.color.trim(),hex:fields.hex,warmth:Number(fields.warmth),
       styles:chosenStyles,tags:chosenStyles,silhouette:fields.silhouette||'常规',length:fields.length||'常规',material:fields.material||'其他',
       pattern:fields.pattern||'纯色',formality:Number(fields.formality)||3,boldness:Number(fields.boldness)||2,details:(fields.details||'').trim().slice(0,30),photo:draft.photo};
     if(item) state.data.items=state.data.items.map(i=>i.id===item.id?record:i);
@@ -984,6 +1884,7 @@ function itemDialog(item){
     if(!confirm('移除这件衣物？')) return;
     state.data.items=state.data.items.filter(i=>i.id!==item.id);
     state.data.fit=state.data.fit.filter(id=>id!==item.id);
+    if(state.data.fitMidId===item.id) state.data.fitMidId=null;
     state.tryResult=null;
     save();
     refreshLooks();
@@ -1057,11 +1958,11 @@ function outfitDialog(){
       '<div><input type="text" data-name="'+index+'" maxlength="35" value="'+safe(item.name)+'" aria-label="衣物名称">'+
       '<div class="outfit-meta"><select data-cat="'+index+'" aria-label="分类">'+choose(categories,item.category)+'</select>'+
       '<span style="font-size:.76rem;color:var(--sub)">'+safe(item.color||'未识别')+' · '+safe(item.material||'其他')+'</span></div>'+
-      '<small>'+safe(item.details||'')+(item.box?'':' · 未定位到框，使用整张照片')+'</small></div></div>').join('');
+      '<small>'+safe(item.details||'')+(item.cleanPhoto?' · 白底展示图':item.box?'':' · 未定位，请手动裁切')+'</small><button type="button" class="btn text" data-outline-index="'+index+'">白底裁切</button></div></div>').join('');
     const selected=items.filter(item=>item.selected).length;
     add.textContent='加入衣橱'+(items.length?'（'+selected+'）':'');
     add.disabled=!selected || analyzing;
-    all.checked=items.length>0 && selected===items.length;
+    all.checked=items.length>0 && selected===items.length;all.indeterminate=selected>0 && selected<items.length;
     toolbar.hidden=!items.length;
   };
   dialog.querySelector('[data-close]').onclick=()=>dialog.close();
@@ -1080,23 +1981,34 @@ function outfitDialog(){
   analyze.onclick=async()=>{
     if(!photo){feedback.textContent='请先选择一张穿搭照。';return;}
     if(!state.ai){feedback.textContent='当前没有配置视觉模型，请手动添加衣物。';return;}
-    analyzing=true;
+    analyzing=true;uploadInput.disabled=true;
     analyze.disabled=true;
     add.disabled=true;
     feedback.textContent='正在拆分整套穿搭，通常需要几秒…';
     try{
       const {result}=await api('vision',{kind:'outfit',image:photo},90000);
-      items=(result.items||[]).map(item=>({...item,selected:true,crop:''}));
+      items=(result.items||[]).map(item=>({...item,selected:!!item.box,crop:''}));
       if(!items.length) throw new Error('没有识别到可归档的衣物。');
       feedback.textContent='已拆出 '+items.length+' 件，正在裁切预览…';
       await Promise.all(items.map(async item=>{
-        item.crop=await cropImage(photo,item.box,item.category).catch(()=>photo);
+        const original=await cropImage(photo,item.box,item.category).catch(()=>'');
+        const clean=await IvorySet.get(item);
+        if(clean){item.originalPhoto=original;item.cleanPhoto=clean;}
+        if(!original)item.selected=false;
+        item.crop=clean||original||photo;
       }));
-      feedback.textContent='勾选要加入衣橱的衣物，名称和分类可以直接修改。';
+      feedback.textContent='检查裁切范围，杂乱背景可点「白底裁切」。未定位单品默认不选。';
       renderItems();
     }catch(error){feedback.textContent=error.message;}
-    finally{analyzing=false;analyze.disabled=false;renderItems();}
+    finally{analyzing=false;uploadInput.disabled=false;analyze.disabled=false;renderItems();}
   };
+  results.addEventListener('click',event=>{
+    const btn=event.target.closest('[data-outline-index]');if(!btn)return;
+    sync();const item=items[Number(btn.dataset.outlineIndex)];
+    outlinePhoto(item.originalPhoto||item.crop,clean=>{
+      delete item.visualKey;item.originalPhoto ||= item.crop;item.cleanPhoto=item.crop=clean;item.selected=true;renderItems();
+    });
+  });
   results.addEventListener('change',event=>{
     if(event.target.matches('[data-pick]')){sync();renderItems();}
     if(event.target.matches('[data-cat]')){sync();}
@@ -1113,6 +2025,7 @@ function outfitDialog(){
     sync();
     const chosen=items.filter(item=>item.selected);
     if(!chosen.length){feedback.textContent='请至少勾选一件衣物。';return;}
+    if(chosen.some(item=>!item.cleanPhoto && (!item.box||item.crop===photo))){feedback.textContent='请先裁切未定位的单品，或取消勾选。';return;}
     if(chosen.some(item=>!item.name)){feedback.textContent='衣物名称不能为空，请补全后再加入。';return;}
     let added=0;
     for(const item of chosen){
@@ -1172,18 +2085,19 @@ async function generate(){
     const candidates=buildCandidates(items,style,scene,state.weather,state.data.profile.gender,state.data.profile.age);
     if(!state.ai || !candidates.length) return;
     const records=items.filter(i=>candidates.some(c=>c.ids.includes(i.id)))
-      .map(({id,name,category,color,warmth,styles,tags,silhouette,length,material,pattern,formality,boldness,details})=>({id,name,category,color,warmth,styles:normalizeStyles(styles||tags),silhouette,length,material,pattern,formality,boldness,details}));
+      .map(({id,name,category,color,hex,warmth,styles,tags,silhouette,length,material,pattern,formality,boldness,details})=>({id,name,category,color,hex,warmth,styles:normalizeStyles(styles||tags),silhouette,length,material,pattern,formality,boldness,details}));
     const {results,source,cached}=await api('recommend',{
       city:state.data.city, date:cnDate(), scene,style:styleTitle(style),weather:state.weather,
-      gender:state.data.profile.gender,
+      gender:'female',
       age:Number(state.data.profile.age)||22,
-      reference: styleRef?.style===style?styleRef.summary:'',
+      reference: (styleRef?.style===style && styleRef.summary) || styleById(style)?.summary || '',
       items:records,candidates
     });
     if(lock!==activeLocks.recommendation) return;
     if(!['rules','dashscope','zhipu'].includes(source) || !Array.isArray(results) || !results.length){
       throw new Error('推荐结果无效');
     }
+    if(source==='rules') return;
     const mapped=results.map(result=>{
       const candidate=candidates.find(candidate=>candidate.id===result.id);
       if(!candidate) throw new Error('推荐包含未知候选');
@@ -1203,22 +2117,17 @@ async function generate(){
 }
 async function generateLookPreview(look){
   if(!state.tryonLive || state.lookPending || state.lookPreviewPending || !look) return;
-  const pieces=look.ids.map(itemById).filter(Boolean);
-  const top=pieces.find(item=>item.category==='上装');
-  const bottom=pieces.find(item=>item.category==='下装');
-  if(!top?.photo || !bottom?.photo) return;
+  const slots=outfitSlots(look.ids,look.midId);
+  if(!slots.上装?.photo || !slots.下装?.photo) return;
   const token=++lookPreviewRequest;
   state.lookPreview=null;
   state.lookPreviewPending=true;
   state.lookPreviewError='';
   renderIf('today');
   try{
-    const personSrc=state.data.profile.photo||assets.fit;
-    const [person,topImage,bottomImage]=await Promise.all([
-      readTryImage(personSrc),readTryImage(top.photo),readTryImage(bottom.photo)
-    ]);
+    const payload=await tryPayload(slots,Boolean(slots.中层 || slots.外套));
     if(token!==lookPreviewRequest) return;
-    const {taskId}=await api('tryon',{person,top:topImage,bottom:bottomImage},26000);
+    const {taskId}=await api('tryon',payload,26000);
     if(token!==lookPreviewRequest) return;
     if(taskId?.startsWith('mock-')) throw new Error('试穿预览暂不可用，请稍后重试。');
     for(let i=0;i<64;i++){
@@ -1246,10 +2155,12 @@ async function generateLookPreview(look){
 
 function changeCondition(fieldName,value){
   const {data}=state;
-  if(fieldName==='gender'){
-    const gender=value==='male'?'male':'female';
-    if(data.profile.gender===gender) return;
-    data.profile.gender=gender;
+  if(fieldName==='age'){
+    const age=Math.round(bounds(value||data.profile.age,15,35));
+    const input=main.querySelector('input[name="age"]');
+    if(input) input.value=age;
+    if(data.profile.age===age) return;
+    data.profile.age=age;
   }else{
     if(data[fieldName]===value) return;
     data[fieldName]=value;
@@ -1265,13 +2176,14 @@ function changeCondition(fieldName,value){
     void getWeather();
   }else renderIf('today');
 }
-function startFit(ids){
+function startFit(ids,midId=null){
   activeLocks.tryon++;
   state.tryResult=null;
   state.tryError='';
   state.tryTask=null;
   state.tryPending=false;
   state.data.fit=ids;
+  state.data.fitMidId=midId;
   save();
   if(route()==='tryon') render();
   else location.hash='tryon';
@@ -1290,8 +2202,7 @@ function loadImage(src){
   });
 }
 async function outfitBoard(items){
-  const order=['外套','上装','下装','鞋履','配饰'];
-  const slots=order.map(category=>items.find(item=>item.category===category&&item.photo)||null);
+  const slots=outfitOrder.map(slot=>items[slot]?.photo?items[slot]:null);
   const photos=await Promise.all(slots.map(slot=>slot?readTryImage(slot.photo):null));
   const loaded=await Promise.all(photos.map(src=>src?loadImage(src):null));
   const cellW=400, cellH=500, gap=18, pad=24, labelH=54, cols=3, rows=2;
@@ -1301,7 +2212,7 @@ async function outfitBoard(items){
   canvas.width=width; canvas.height=height;
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='#f3f2ea'; ctx.fillRect(0,0,width,height);
-  order.forEach((category,index)=>{
+  outfitOrder.forEach((category,index)=>{
     const col=index%cols, row=Math.floor(index/cols);
     const x=pad+col*(cellW+gap), y=pad+row*(cellH+labelH+gap);
     ctx.fillStyle='#fffdf8'; ctx.fillRect(x,y,cellW,cellH+labelH);
@@ -1322,16 +2233,36 @@ async function outfitBoard(items){
   });
   return canvas.toDataURL('image/jpeg',.9);
 }
+async function tryPayload(slots,includeExtras){
+  const source=state.data.profile.photo||assets.fit;
+  const items={...slots};
+  if(!includeExtras){
+    delete items.外套;
+    delete items.鞋履;
+    delete items.配饰;
+  }
+  if(items.中层 && !items.中层.photo) throw new Error('请为选中的中层添加照片。');
+  const boardItems=Object.entries(items).filter(([,item])=>item?.photo)
+    .map(([category,item])=>({category,name:item.name}));
+  if(boardItems.length>2){
+    const [person,board]=await Promise.all([readTryImage(source),outfitBoard(items)]);
+    return {person,board,boardItems};
+  }
+  const [person,top,bottom]=await Promise.all([
+    readTryImage(source),readTryImage(items.上装.photo),readTryImage(items.下装.photo)
+  ]);
+  return {person,top,bottom};
+}
 async function cloudTry(){
   if(!state.ai || state.tryPending) return;
   const form=document.querySelector('#cloud-try');
   const formData=new FormData(form);
-  const selection=[...new FormData(document.querySelector('#try-on')).values()].filter(Boolean);
-  const selectedItems=selection.map(itemById);
-  const top=selectedItems.find(i=>i.category==='上装');
-  const bottom=selectedItems.find(i=>i.category==='下装');
-  if(!top?.photo||!bottom?.photo){notice('请先选择有照片的上装和下装。');return;}
-  state.data.fit=selection;
+  const selection=readFit(document.querySelector('#try-on'));
+  if(!selection) return;
+  const slots=outfitSlots(selection.ids,selection.midId);
+  if(!slots.上装?.photo||!slots.下装?.photo){notice('请先选择有照片的上装和下装。');return;}
+  state.data.fit=selection.ids;
+  state.data.fitMidId=selection.midId;
   state.data.tryonExtras=formData.get('includeExtras')==='on';
   save();
   const lock=++activeLocks.tryon;
@@ -1342,32 +2273,18 @@ async function cloudTry(){
   state.tryUsedBoard=false;
   renderIf('tryon');
   try{
-    let payload=null;
-    const extras=selectedItems.filter(item=>['外套','鞋履','配饰'].includes(item.category)&&item.photo);
-    if(state.data.tryonExtras&&extras.length){
-      try{
-        const [person,board]=await Promise.all([
-          readTryImage(state.data.profile.photo||assets.fit),
-          outfitBoard(selectedItems)
-        ]);
-        if(lock!==activeLocks.tryon) return;
-        payload={person,board,boardItems:['外套','上装','下装','鞋履','配饰']
-          .map(category=>selectedItems.find(item=>item.category===category&&item.photo))
-          .filter(Boolean)
-          .map(item=>({category:item.category,name:item.name}))};
-        state.tryUsedBoard=true;
-        renderIf('tryon');
-      }catch(error){
-        notice('搭配板生成失败，本次改用上装 + 下装。');
-      }
-    }
-    if(!payload){
-      const [person,topImage,bottomImage]=await Promise.all([
-        readTryImage(state.data.profile.photo||assets.fit),readTryImage(top.photo),readTryImage(bottom.photo)
-      ]);
+    let payload;
+    try{
+      payload=await tryPayload(slots,state.data.tryonExtras);
+    }catch(error){
       if(lock!==activeLocks.tryon) return;
-      payload={person,top:topImage,bottom:bottomImage};
+      if(!state.data.tryonExtras) throw error;
+      payload=await tryPayload(slots,false);
+      if(lock!==activeLocks.tryon) return;
+      notice('部分单品照片读取失败，本次使用上装、下装'+(slots.中层?'和中层':'')+'。');
     }
+    if(lock!==activeLocks.tryon) return;
+    state.tryUsedBoard=Boolean(payload.board);
     const {taskId}=await api('tryon',payload,26000);
     if(lock!==activeLocks.tryon) return;
     state.tryTask='等待百炼处理';
@@ -1474,7 +2391,7 @@ main.addEventListener('click',event=>{
   if(action==='weather'){void getWeather();}
   if(action==='pick-look'){
     const selected=state.looks.find(x=>x.id===look);
-    if(selected) startFit(selected.ids);
+    if(selected) startFit(selected.ids,selected.midId);
   }
   if(action==='preview-look'){
     const selected=state.looks?.[0];
@@ -1543,7 +2460,10 @@ main.addEventListener('submit',event=>{
     render();
     notice('试衣照片设置已保存。');
   }
-  if(form.id==='try-on') startFit([...new FormData(form).values()].filter(Boolean));
+  if(form.id==='try-on'){
+    const selection=readFit(form);
+    if(selection) startFit(selection.ids,selection.midId);
+  }
   if(form.id==='cloud-try') void cloudTry();
 });
 main.addEventListener('input',event=>{
@@ -1555,12 +2475,6 @@ main.addEventListener('input',event=>{
 main.addEventListener('change',async event=>{
   const control=event.target;
   if(control.form?.id==='recommend') changeCondition(control.name,control.value);
-  if(control.form?.id==='profile'&&control.name==='gender'){
-    const gender=control.value==='male'?'male':'female';
-    state.profileDraft={...(state.profileDraft||state.data.profile),gender,...profilePresets[gender],aiAvatar:''};
-    renderIf('avatar');
-    return;
-  }
   if(control.form?.id==='profile'&&control.type==='number'){renderIf('avatar');return;}
   if(!['style-photo','profile-photo'].includes(control.name)||!control.files[0]) return;
   const which=control.name;
@@ -1597,23 +2511,39 @@ async function init(){
         state.data.styleRef.style=styleAliases[state.data.styleRef.style]||state.data.styleRef.style;
       }
       if((Number(previous.seedVersion)||0)<CURATED_SEED_VERSION){
-        state.data.items=state.data.items.filter(item=>!legacySeedIds.has(item.id));
+        const beforeV11=(Number(previous.seedVersion)||0)<11;
+        const previousVersion=Number(previous.seedVersion)||0;
+        if(beforeV11) state.data.items=state.data.items.filter(item=>!legacySeedIds.has(item.id));
         const byId=new Map(state.data.items.map(item=>[item.id,item]));
         const additions=[];
-        for(const item of seedItems){
+        // 只补这一版真正缺的东西：<13 补冬季商品，13 只补三件新增单品，避免把用户删掉的种子又塞回来。
+        const incoming=beforeV11?seedItems:previousVersion<12?[...winterItems,...sunsetItems]:previousVersion<13?[...winterItems,...winterExtraItems]:winterExtraItems;
+        for(const item of incoming){
           if(!curatedSeedIds.has(item.id)) continue;
           const current=byId.get(item.id);
           if(!current) additions.push(item);
           else if((String(current.photo||'').startsWith('data:image/svg+xml')||String(current.photo||'').startsWith('assets/style/'))) current.photo=item.photo;
         }
-        if(additions.length) state.data.items.push(...additions);
+        if(additions.length) state.data.items.unshift(...additions);
         state.data.seedVersion=CURATED_SEED_VERSION;
         save();
       }
     }
   }catch{notice('浏览器存储不可用，本次修改仅在会话中有效。');}
   state.data.profile={...seedProfile,...(state.data.profile||{})};
-  state.data.profile.gender=state.data.profile.gender==='male'?'male':'female';
+  // Update only original sample photos. Leave edits, uploads and removals intact.
+  let changedPhoto=false;
+  for(const item of state.data.items){
+    if(['wideDenim','denimMidi','knitVest'].includes(item.id) && String(item.photo||'').split('?')[0]==='assets/style/'+item.id+'.jpg'){
+      item.photo=seedPhotos[item.id];
+      changedPhoto=true;
+    }
+  }
+  const previousProfileChanged=state.data.profile.gender!=='female' || !Number.isInteger(state.data.profile.age) || state.data.profile.age<15 || state.data.profile.age>35;
+  state.data.profile.gender='female';
+  state.data.profile.age=Math.round(bounds(state.data.profile.age||22,15,35));
+  const restored=await IvorySet.upgrade(state.data.items);
+  if(previousProfileChanged || changedPhoto || restored) save();
   state.data.customStyles=Array.isArray(state.data.customStyles)?state.data.customStyles:[];
   state.data.tryonExtras=!!state.data.tryonExtras;
   const health=await detectAi();

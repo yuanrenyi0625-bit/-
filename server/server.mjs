@@ -1,3 +1,5 @@
+import {gallery,similar} from './inspiration.mjs';
+import {stylingBrief, validLooks} from './styling.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
@@ -699,16 +701,16 @@ function pruneCache(cache, max) {
 function recommendationCacheKey(body) {
   return JSON.stringify({
     // Short lists previously skipped valid model responses and cached rule text.
-    v: body.candidates.length < 3 ? 5 : 4,
+    v: 7, model: RECOMMEND_MODEL,
     style: body.style || '',
     age: Number(body.age) || 22,
-    gender: body.gender || '',
+    gender: 'female',
     scene: body.scene || '',
     reference: String(body.reference || '').slice(0, 120),
-    feels: body.weather && body.weather.feels,
+    feels: body.weather?.feels, temp: body.weather?.temp, min: body.weather?.min, max: body.weather?.max,
     rain: body.weather && body.weather.rain,
-    ids: (body.candidates || []).map(candidate => candidate.id + ':' + candidate.score),
-    items: (body.items || []).map(item => [item.id, item.name, item.color, item.warmth, (item.styles || []).join('|'), item.silhouette, item.material, item.pattern, item.formality, item.boldness].join(':'))
+    ids: (body.candidates || []).map(candidate => [candidate.id, candidate.ids, candidate.midId, candidate.score, candidate.cue]),
+    items: (body.items || []).map(item => [item.id, item.category, item.name, item.color, item.hex, item.length, item.details, item.warmth, (item.styles || []).join('|'), item.silhouette, item.material, item.pattern, item.formality, item.boldness].join(':'))
   });
 }
 
@@ -818,7 +820,7 @@ function describeCandidate(candidate, itemMap) {
       Number.isFinite(item.boldness) ? '张扬度' + item.boldness : '',
       item.details
     ].filter(Boolean);
-    return item.category + ':' + item.name + '（' + traits.join('，') + '，' + item.warmth + '级厚薄）';
+    return (candidate.midId===item.id?'中层':item.category) + ':' + item.name + '（' + traits.join('，') + '，' + item.warmth + '级厚薄）';
   }).join('；');
 }
 
@@ -841,7 +843,7 @@ function ruleRecommendations(body) {
     return {
       id: candidate.id,
       title: titles[index] || ('搭配 ' + (index + 1)),
-      reason: reason.slice(0, 90)
+      reason: String(candidate.cue || reason).slice(0, 90)
     };
   });
 }
@@ -853,22 +855,23 @@ function recommendationPrompt(body, resultCount) {
   const weatherText = [
     Number.isFinite(weather.feels) ? '体感 ' + weather.feels + '°C' : '',
     Number.isFinite(weather.temp) ? '气温 ' + weather.temp + '°C' : '',
+    Number.isFinite(weather.min) && Number.isFinite(weather.max) ? '当日气温区间 ' + weather.min + ' 至 ' + weather.max + '°C' : '',
     Number.isFinite(weather.rain) ? '降水概率 ' + weather.rain + '%' : ''
   ].filter(Boolean).join('，');
   return [
     '你是穿搭推荐助手。只输出一个 JSON 对象，不要 markdown，不要解释。',
     '从候选搭配中选 ' + resultCount + ' 套最适合的，每个 id 必须来自候选且互不重复，不得编造衣物或 id。',
-    '优先考虑风格偏好、正式度/版型与场景是否匹配，再看颜色和厚薄；不要只按颜色选。',
-    '用户年龄：' + (Number.isFinite(Number(body.age)) ? body.age + ' 岁' : '未提供') + '；整体审美面向 19-35 岁大学生和上班族，避免老气、过度成熟或像校服推销员。',
+    stylingBrief(body),
+    '本服务专注于15至35岁女学生与女性上班族。用户年龄为' + body.age + '岁，尊重所选场景和个人风格，校园注意活动便利，通勤兼顾利落与步行舒适。',
     '厚薄与温度是硬约束：体感 8°C 以下不要选短袖/无袖；5°C 以下内搭至少厚实，0°C 以下必须有羽绒/棉服/加厚外套。若候选里出现短袖配羽绒服，不要选。',
     '天气：' + (weatherText || '未知'),
-    '用户性别：' + (body.gender === 'male' ? '男性' : '女性') + '，避免推荐明显不符合该性别的单品（例如男性候选里尽量不选裙装）。',
+    body.age < 18 ? '未成年学生优先实用、适龄的日常着装，避免高跟鞋。' : '',
     '场景：' + (body.scene || '日常'),
     '风格：' + (body.style || '当前风格'),
     body.reference ? '参考风格说明：' + String(body.reference).slice(0, 120) : '',
     '候选搭配：',
-    candidates.map(candidate => '- ' + candidate.id + '：' + describeCandidate(candidate, itemMap)).join('\n'),
-    '输出格式：{"results":[{"id":"候选里的id","title":"短标题","reason":"30字以内理由"}]}'
+    candidates.map(candidate => '- ' + candidate.id + '：' + describeCandidate(candidate, itemMap) + (candidate.cue ? '（规则提示：' + String(candidate.cue).slice(0,90) + '）' : '')).join('\n'),
+    '输出格式：{"results":[{"id":"候选里的id","title":"短标题","reason":"25至55字具体理由"}]}'
   ].filter(Boolean).join('\n');
 }
 
@@ -1125,9 +1128,9 @@ async function startQwenTryonTask(task, images, boardMode = false, boardItems = 
       .join('；');
     const prompt = boardMode
       ? '图1是唯一人物底图，图2是搭配板。严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
-        + '搭配板按从左到右、从上到下依次是：外套、上装、下装、鞋履、配饰；每一格是一件单品的平铺图，格内文字只是标签，空格代表没有。'
+        + '搭配板按从左到右、从上到下依次是：上装、中层、外套、下装、鞋履、配饰；每一格是一件单品的平铺图，格内文字只是标签，空格代表没有。'
         + (itemNotes ? '本次实际单品：' + itemNotes + '。' : '')
-        + '把搭配板中实际存在的衣物穿到图1人物身上：上装、下装和外套保持原款式、颜色、图案、长度和松量；鞋履必须穿在脚上；配饰必须按实际类型佩戴（帽子戴在头上，包挎在肩上，项链戴在颈部，不要互换）。'
+        + '把搭配板中实际存在的衣物穿到图1人物身上：有中层时保留内搭领口、袖口，外套敞开露出中层。上装、中层、下装和外套保持原款式、颜色、图案、长度和松量；鞋履必须穿在脚上；配饰必须按实际类型佩戴（帽子戴在头上，包挎在肩上，项链戴在颈部，不要互换）。'
         + '不要把帽子生成成包，也不要把没有出现在搭配板里的配饰添加上去。'
         + '不要把人脸、身体或背景替换成搭配板里的内容，不要把分格线、边框、标签文字或拼贴布局带进结果。生成真实照片质感，全身构图，手部完整。'
       : '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。';
@@ -1216,7 +1219,7 @@ async function downloadAvatarResult(url, hash) {
 
 function avatarPrompt(profile, hasPhoto, style) {
   const p = profile || {};
-  const gender = p.gender === 'male' ? '男性' : '女性';
+  const gender = '女性';
   const measurements = [
     '性别 ' + gender,
     '身高 ' + (Number(p.height) || 165) + 'cm',
@@ -1239,7 +1242,7 @@ async function generateAvatarImage(body) {
   if (!DASHSCOPE_KEY) throw Object.assign(new Error('未配置百炼 Key，暂时不能生成 AI 形象'), {status: 503});
   const rawProfile = body.profile || {};
   const profile = {
-    gender: rawProfile.gender === 'male' ? 'male' : 'female',
+    gender: 'female',
     height: Number(rawProfile.height) || 165,
     shoulder: Number(rawProfile.shoulder) || 39,
     chest: Number(rawProfile.chest) || 84,
@@ -1399,6 +1402,27 @@ function createCachedTryonTask(hash, image) {
 }
 
 async function handleApi(req, res, pathname) {
+  if(pathname==='/api/inspiration' && req.method==='GET'){
+    const {items,ready}=await gallery();
+    return sendJson(res,200,{items,ready});
+  }
+  if(pathname==='/api/reference' && req.method==='POST'){
+    const body=await readBody(req,8*1024*1024);
+    if(!parseImageDataUrl(body?.image))return sendJson(res,400,{error:'请上传有效参考图。'});
+    try{
+      const {referenceHints}=await import('./clip.mjs');
+      return sendJson(res,200,await referenceHints(body.image));
+    }catch{return sendJson(res,422,{error:'本地参考图分析失败，请检查图片。'});}
+  }
+  if(pathname==='/api/similar' && req.method==='POST'){
+    const body=await readBody(req,8*1024*1024);
+    if(!body || !(body.id || body.image) || (body.image && !parseImageDataUrl(body.image)))
+      return sendJson(res,400,{error:'请选择图库案例，或上传不超过 5 MB 的图片。'});
+    if(!Array.isArray(body.items)) body.items=[];
+    if(body.items.length>3000) return sendJson(res,400,{error:'单品过多'});
+    try{return sendJson(res,200,await similar(body));}
+    catch(err){console.warn('[similar]',err.message?.slice(0,150));return sendJson(res,422,{error:'本地检索暂时不可用，请检查图片或刷新图库。'});}
+  }
   if (pathname === '/api/health') {
     const mockServices = [];
     if (!ZHIPU_KEY) mockServices.push('vision');
@@ -1544,7 +1568,10 @@ async function handleApi(req, res, pathname) {
 
   if (pathname === '/api/recommend' && req.method === 'POST') {
     const body = await readBody(req);
-    const candidates = Array.isArray(body.candidates) ? body.candidates : [];
+    body.gender = 'female';
+    body.age = Math.max(15, Math.min(35, Math.round(Number(body.age) || 22)));
+    const candidates = validLooks(body);
+    body.candidates = candidates;
     if (!candidates.length) return sendJson(res, 400, {error: '衣橱里还没有足够的单品'});
     const cacheKey = recommendationCacheKey(body);
     const cached = readRecommendationCache(cacheKey);
@@ -1558,7 +1585,7 @@ async function handleApi(req, res, pathname) {
     const task = (async () => {
       let payload;
       try {
-        if (!ZHIPU_KEY) throw new Error('未配置 ZHIPU_API_KEY');
+        if (!ZHIPU_KEY && !DASHSCOPE_KEY) throw new Error('未配置推荐服务');
         payload = await recommendWithModel(body);
       } catch (error) {
         console.error('[recommend]', error.code || '', error.message);
@@ -1596,8 +1623,8 @@ async function handleApi(req, res, pathname) {
     const boardMode = Boolean(body.board);
     const boardItems = boardMode && Array.isArray(body.boardItems)
       ? body.boardItems
-        .filter(item => item && ['外套', '上装', '下装', '鞋履', '配饰'].includes(item.category) && item.name)
-        .slice(0, 5)
+        .filter(item => item && ['上装', '中层', '外套', '下装', '鞋履', '配饰'].includes(item.category) && item.name)
+        .slice(0, 6)
         .map(item => ({category: item.category, name: String(item.name).slice(0, 30)}))
       : [];
     if (boardMode && TRYON_PROVIDER !== 'qwen-image') {

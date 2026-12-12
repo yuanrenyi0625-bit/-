@@ -9,3 +9,22 @@ data/*.log
 .DS_Store
 Thumbs.db
 data/style-photos/
+
+data/clip-runtime/
+data/inspiration-work/
+server/__pycache__/
+data/cutout-*.b64
+
+data/inspect-inspiration-*.jpg
+data/review-?.txt
+
+data/winter-edit/
+data/winter-input/
+
+# 素材原始照片（个人图，体积大，只在本地保留；成品图在 public/assets）
+衣服/
+
+
+# 上传测试残留图（无引用的临时件）
+public/assets/test-upload.jpg
+

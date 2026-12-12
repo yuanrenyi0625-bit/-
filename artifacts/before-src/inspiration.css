@@ -1,0 +1,68 @@
+/* User's style library — warm paper, annotated photographs. */
+.ins-home{float:right;font:normal 13px/1.8 Arial,"Microsoft YaHei",sans-serif;color:var(--accent);letter-spacing:0}
+.inspiration{margin:0 0 26px;scroll-margin-top:100px}
+.inspiration button{cursor:pointer}
+.inspiration button:not(.btn){border:none;background:transparent;font:inherit;color:inherit;padding:0}
+.ins-top,.ins-source,.ins-tabs,.ins-filters,.ins-votes,.ins-return{display:flex;align-items:center;flex-wrap:wrap}
+.ins-top,.ins-return{justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding-bottom:15px}
+.ins-source{gap:8px}
+.ins-top .btn{min-height:38px;font-size:13px;padding:9px 18px}
+.ins-tabs,.ins-filters{column-gap:clamp(14px,2vw,34px);row-gap:8px}
+.ins-tabs button:not(.btn),.ins-filters button:not(.btn){padding:6px 0;border-bottom:1px solid transparent}
+.ins-tabs [aria-pressed=true]:not(.btn),.ins-filters [aria-pressed=true]:not(.btn){color:var(--accent);border-bottom-color:currentColor}
+.ins-note,.ins-return,.ins-focus figcaption,.ins-focus p,.ins-credit{font-size:13px;line-height:1.65;color:var(--sub)}
+.ins-note{margin:16px 0}
+.ins-note button{margin-left:12px}
+.ins-filters{font-size:14px;margin-bottom:18px}
+.ins-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(12px,2vw,28px)}
+.ins-card,.ins-detail,.ins-focus figure{min-width:0}
+.ins-open{display:block;width:100%;text-align:left}
+.ins-open img,.ins-focus figure>img,.ins-near img{width:100%;height:auto;display:block;aspect-ratio:4/5;object-fit:contain;background:var(--soft)}
+.ins-open span{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px;margin:12px 0 5px}
+.ins-open em{font:normal 12px/1.5 Arial,"Microsoft YaHei",sans-serif;color:var(--accent)}
+.ins-votes{font-size:13px;justify-content:space-between;margin-bottom:6px}
+.ins-votes button:not(.btn){min-height:34px;color:var(--sub)}
+.ins-votes [aria-pressed=true]:not(.btn){color:var(--accent);font-weight:600}
+.ins-votes [aria-pressed=true]::before{content:'✓ '}
+.ins-credit{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+.ins-more{display:block;margin:28px auto 0}
+.ins-return{border:0;padding:20px 0}
+.ins-return button:not(.btn),.ins-detail a,.ins-credit:hover,.ins-votes button:hover:not(.btn){color:var(--accent);text-decoration:underline;text-underline-offset:4px}
+.ins-focus{display:grid;grid-template-columns:minmax(0,36%) minmax(0,1fr);gap:clamp(20px,4vw,64px)}
+.ins-focus figure{margin:0}
+.ins-focus figure>img{max-height:540px}
+.ins-focus .ins-credit{margin-top:8px}
+.ins-focus h2{font-weight:500;font-size:clamp(22px,2vw,32px);line-height:1.5;margin:8px 0 12px}
+.ins-focus h3{font-size:16px;margin:24px 0 12px;font-weight:500}
+.ins-focus p{margin:6px 0}
+.ins-detail .btn{margin:14px 12px 0 0}
+.ins-closet,.ins-near{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.ins-closet{display:flex;margin-top:18px}
+.ins-closet figure{flex:1;max-width:33.333%;overflow-wrap:anywhere}
+.ins-closet .piece{aspect-ratio:1/1.15;width:100%;height:auto;background:white}
+.ins-closet img{width:100%;height:100%;object-fit:contain}
+.ins-closet figcaption{margin-top:6px;font-size:12px}
+@media(max-width:1050px){.ins-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+  .inspiration{scroll-margin-top:126px}
+  .ins-grid{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:20px}
+  .ins-tabs,.ins-filters,.ins-open span{font-size:13px}
+  .ins-focus{grid-template-columns:1fr;gap:12px}
+  .ins-focus figure>img{height:clamp(230px,42vh,370px)}
+  .ins-focus .ins-votes{max-width:330px}
+  .ins-detail .btn{font-size:13px;padding:10px 14px;margin-right:7px}
+  .ins-home{font-size:12px}
+  .ins-closet{gap:4px}
+}
+@media(max-width:410px){
+ .ins-tabs,.ins-filters{column-gap:12px}
+ .ins-votes{font-size:12px}
+ .ins-votes [aria-pressed=true]::before{content:''}
+ .ins-votes [aria-pressed=true]:not(.btn){text-decoration:underline;text-underline-offset:4px}
+ .ins-tabs,.ins-filters,.ins-open span{font-size:12px}
+ .ins-source .btn{padding-inline:11px}
+}
+
+.ins-slice{display:block;width:100%;height:auto;aspect-ratio:3/4;overflow:hidden;background:#fff}
+.ins-near .ins-slice{width:100%}
+.ins-focus .ins-slice{max-height:56vh}

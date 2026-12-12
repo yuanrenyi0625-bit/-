@@ -1,0 +1,212 @@
+[
+  {
+    "id": "coat-teddy-camel",
+    "name": "驼棕羊羔绒牛角扣长大衣",
+    "category": "外套",
+    "color": "驼棕",
+    "hex": "#96734F",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "仿羊羔绒、连帽牛角扣",
+    "photo": "assets/winter/coat-teddy-camel.jpg",
+    "source": "https://graziadaily.co.uk/fashion/shopping/best-coats-january-sales/"
+  },
+  {
+    "id": "coat-duffle-red",
+    "name": "莓红连帽牛角扣大衣",
+    "category": "外套",
+    "color": "莓红",
+    "hex": "#AE1734",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "羊毛混纺、连帽牛角扣",
+    "photo": "assets/winter/coat-duffle-red.jpg",
+    "source": "https://www.gloverall.com/products/womens-freda-duffle-coat-red"
+  },
+  {
+    "id": "coat-duffle-taupe",
+    "name": "灰驼牛角扣短外套",
+    "category": "外套",
+    "color": "灰驼",
+    "hex": "#8F7457",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "羊毛混纺、连帽翻盖袋",
+    "photo": "assets/winter/coat-duffle-taupe.jpg",
+    "source": "https://www.marieclaire.it/moda/fashion-news/g45697836/uniqlo-e-jw-anderson-autunno-inverno-2023-2024/"
+  },
+  {
+    "id": "coat-herringbone-cream",
+    "name": "燕麦白人字纹大衣",
+    "category": "外套",
+    "color": "燕麦白",
+    "hex": "#CCBBA8",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "其他",
+    "pattern": "其他",
+    "formality": 4,
+    "boldness": 1,
+    "details": "人字纹羊毛、翻领单排扣",
+    "photo": "assets/winter/coat-herringbone-cream.jpg",
+    "source": "https://www2.hm.com/en_gb/productpage.1243975001.html?srsltid=AfmBOooJ34jj2_QFwdtrgnmK2DNzeBCjes_-tLcaeGIB8P_XjaJ0UoOL"
+  },
+  {
+    "id": "coat-collarless-oat",
+    "name": "燕麦双面呢无领短外套",
+    "category": "外套",
+    "color": "燕麦",
+    "hex": "#9D8B79",
+    "warmth": 2,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 1,
+    "details": "双面羊毛、圆领单扣",
+    "photo": "assets/winter/coat-collarless-oat.jpg",
+    "source": "https://www.next.co.uk/style/sv002412/g84953"
+  },
+  {
+    "id": "coat-teddy-cream",
+    "name": "奶油白翻领羊羔绒短夹克",
+    "category": "外套",
+    "color": "奶油白",
+    "hex": "#D9C7A9",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "romantic"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 2,
+    "details": "摇粒绒、翻领贴袋按扣",
+    "photo": "assets/winter/coat-teddy-cream.jpg",
+    "source": "https://www2.hm.com/en_us/productpage.1315972002.html"
+  },
+  {
+    "id": "coat-wool-sky",
+    "name": "晴空蓝单排扣中长大衣",
+    "category": "外套",
+    "color": "晴空蓝",
+    "hex": "#78A5D0",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 3,
+    "details": "羊毛混纺、翻领单排扣",
+    "photo": "assets/winter/coat-wool-sky.jpg",
+    "source": "https://www.zalando.co.uk/marella-won-classic-coat-celeste-m7521u03t-k11.html"
+  },
+  {
+    "id": "coat-check-brown",
+    "name": "暖棕格纹双排扣长大衣",
+    "category": "外套",
+    "color": "暖棕格纹",
+    "hex": "#A17C61",
+    "warmth": 3,
+    "styles": [
+      "retro",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "格纹",
+    "formality": 4,
+    "boldness": 3,
+    "details": "羊毛混纺、宽驳领双排扣",
+    "photo": "assets/winter/coat-check-brown.jpg",
+    "source": "https://www.spartoo.com/Momoni-MOCO016-x27313533.php"
+  },
+  {
+    "id": "coat-wool-wine",
+    "name": "酒红系带双排扣长大衣",
+    "category": "外套",
+    "color": "酒红",
+    "hex": "#581F32",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "romantic"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 3,
+    "details": "羊毛混纺、双排扣腰带",
+    "photo": "assets/winter/coat-wool-wine.jpg",
+    "source": "https://www.reiss.com/au/en/style/su825670/h60880"
+  },
+  {
+    "id": "coat-wrap-bluegray",
+    "name": "灰蓝系带翻领大衣",
+    "category": "外套",
+    "color": "灰蓝",
+    "hex": "#5E7483",
+    "warmth": 3,
+    "styles": [
+      "formal",
+      "retro"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "其他",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 2,
+    "details": "羊毛混纺、翻盖袋系带",
+    "photo": "assets/winter/coat-wrap-bluegray.jpg",
+    "source": "https://salling.dk/dame/toej/jakker-frakker/frakker/c-13083/"
+  }
+]

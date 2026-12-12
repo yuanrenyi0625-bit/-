@@ -1,0 +1,2134 @@
+{
+  "w0401": {
+    "colors": [
+      "浅蓝",
+      "灰色",
+      "黑色"
+    ],
+    "silhouette": "宽松开衫露出衬衫下摆",
+    "material": "针织质感",
+    "relation": "蓝衬衫与灰条纹开衫配黑色阔腿裤",
+    "keywords": [
+      "衬衫",
+      "开衫",
+      "单肩包",
+      "灰色",
+      "黑色",
+      "蓝衬衫与灰条纹开衫",
+      "黑色阔腿裤",
+      "针织",
+      "条纹",
+      "浅蓝",
+      "宽松"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0137,
+        "material": 0.0054,
+        "top": 0.0054,
+        "bottom": 0.0026,
+        "pattern": 0.0011
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "灰色",
+          "黑色"
+        ],
+        "silhouette": "宽上装配窄下装",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "灰色",
+          "黑色",
+          "宽上装"
+        ]
+      }
+    }
+  },
+  "w0501": {
+    "colors": [
+      "米色",
+      "卡其",
+      "驼色"
+    ],
+    "silhouette": "长外套与高筒靴呼应",
+    "material": "羊毛感",
+    "relation": "米色高领与燕麦长大衣配咖色短裙",
+    "keywords": [
+      "高领",
+      "大衣",
+      "长靴",
+      "长外套",
+      "米色高领与燕麦长大衣",
+      "咖色短裙",
+      "羊毛感",
+      "格纹",
+      "米色",
+      "卡其",
+      "驼色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.015,
+        "material": 0.0048,
+        "top": 0.0393,
+        "bottom": 0.0002,
+        "pattern": 0.0058
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "待确认",
+        "relation": "中部色块接近",
+        "keywords": [
+          "大衣",
+          "棕色",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "w0101": {
+    "colors": [
+      "奶白",
+      "橄榄绿"
+    ],
+    "silhouette": "内外深浅对比",
+    "material": "针织质感",
+    "relation": "象牙白高领与橄榄绿外套配米白阔腿裤",
+    "keywords": [
+      "高领",
+      "短外套",
+      "帆布鞋",
+      "针织",
+      "象牙白高领与橄榄绿外套",
+      "米白阔腿裤",
+      "奶白",
+      "橄榄绿"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0127,
+        "material": 0.0176,
+        "top": 0.0033,
+        "bottom": 0.0022,
+        "pattern": 0.005
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "针织质感",
+        "relation": "中部色块接近",
+        "keywords": [
+          "针织",
+          "棕色",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "w0604": {
+    "colors": [
+      "酒红",
+      "绿色",
+      "米白"
+    ],
+    "silhouette": "落肩夹克配宽裤",
+    "material": "待确认",
+    "relation": "格纹衬衫与酒红棒球夹克配米白工装裤",
+    "keywords": [
+      "衬衫",
+      "棒球夹克",
+      "棒球帽",
+      "酒红",
+      "格纹衬衫与酒红棒球夹克",
+      "米白工装裤",
+      "格纹",
+      "绿色",
+      "米白"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0119,
+        "material": 0.0328,
+        "top": 0.0083,
+        "bottom": 0.0101,
+        "pattern": 0.0043
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "绗缝质感",
+        "relation": "卫衣配短裤，中部色块接近",
+        "keywords": [
+          "卫衣",
+          "短裤",
+          "绗缝",
+          "酒红",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "w0801": {
+    "colors": [
+      "白色",
+      "蓝色",
+      "卡其"
+    ],
+    "silhouette": "短马甲露出白衬衫下摆",
+    "material": "针织质感",
+    "relation": "白衬衫与宝蓝针织马甲配卡其阔腿裤",
+    "keywords": [
+      "衬衫",
+      "针织马甲",
+      "贝雷帽",
+      "白衬衫与宝蓝针织马甲",
+      "卡其阔腿裤",
+      "针织",
+      "白色",
+      "蓝色",
+      "卡其"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0017,
+        "material": 0.003,
+        "top": 0.0085,
+        "bottom": 0.0051,
+        "pattern": 0.0093
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "中部色块接近",
+        "keywords": [
+          "衬衫",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "w0907": {
+    "colors": [
+      "酒红",
+      "黑色",
+      "浅蓝"
+    ],
+    "silhouette": "敞穿衬衫拉长线条",
+    "material": "牛仔质感",
+    "relation": "深色短上衣与红格衬衫配水洗阔腿牛仔裤",
+    "keywords": [
+      "短上衣",
+      "格纹衬衫",
+      "牛仔裤",
+      "牛仔",
+      "酒红",
+      "深色短上衣与红格衬衫",
+      "水洗阔腿牛仔裤",
+      "格纹",
+      "黑色",
+      "浅蓝"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0024,
+        "material": 0.0197,
+        "top": 0.0144,
+        "bottom": 0.0081,
+        "pattern": 0.0084
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红",
+          "灰色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "牛仔质感",
+        "relation": "卫衣配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "卫衣",
+          "牛仔裤",
+          "牛仔",
+          "酒红",
+          "灰色"
+        ]
+      }
+    }
+  },
+  "w0502": {
+    "colors": [
+      "白色",
+      "棕色",
+      "米色"
+    ],
+    "silhouette": "露出白色衣摆与袖口",
+    "material": "针织质感",
+    "relation": "白衬衫与巧克力棕毛衣配咖色阔腿裤",
+    "keywords": [
+      "衬衫",
+      "毛衣",
+      "围巾",
+      "白衬衫与巧克力棕毛衣",
+      "咖色阔腿裤",
+      "针织",
+      "白色",
+      "棕色",
+      "米色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0088,
+        "material": 0.0036,
+        "top": 0.011,
+        "bottom": 0.012,
+        "pattern": 0.0013
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红"
+        ],
+        "silhouette": "连身廓形",
+        "material": "待确认",
+        "relation": "大衣配连衣裙，中部色块接近",
+        "keywords": [
+          "大衣",
+          "连衣裙",
+          "酒红"
+        ]
+      }
+    }
+  },
+  "w0702": {
+    "colors": [
+      "黄色",
+      "棕色"
+    ],
+    "silhouette": "宽裤与短上装平衡",
+    "material": "针织质感",
+    "relation": "姜黄印花针织上衣配棕色格纹长裤",
+    "keywords": [
+      "印花上衣",
+      "格纹长裤",
+      "单肩包",
+      "棕色",
+      "姜黄印花针织上衣",
+      "棕色格纹长裤",
+      "针织",
+      "格纹",
+      "黄色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0105,
+        "material": 0.0062,
+        "top": 0.0022,
+        "bottom": 0.0008,
+        "pattern": 0.0002
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色"
+        ],
+        "silhouette": "上下装均宽松",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "棕色",
+          "宽松"
+        ]
+      }
+    }
+  },
+  "w0301": {
+    "colors": [
+      "棕色",
+      "橄榄绿"
+    ],
+    "silhouette": "同色系围巾衔接裤装",
+    "material": "针织质感",
+    "relation": "棕绿条纹开衫配咖啡色阔腿裤",
+    "keywords": [
+      "条纹开衫",
+      "棕色围巾",
+      "棕绿条纹开衫",
+      "咖啡色阔腿裤",
+      "针织",
+      "条纹",
+      "棕色",
+      "橄榄绿"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0143,
+        "material": 0.0079,
+        "top": 0.0101,
+        "bottom": 0.0041,
+        "pattern": 0.0017
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "待确认",
+        "relation": "中部色块接近",
+        "keywords": [
+          "大衣",
+          "酒红",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "w0602": {
+    "colors": [
+      "卡其",
+      "绿色",
+      "蓝色"
+    ],
+    "silhouette": "内长外短露出袖口",
+    "material": "牛仔质感",
+    "relation": "格纹长袖叠穿印花短袖配蓝色阔腿牛仔裤",
+    "keywords": [
+      "格纹长袖",
+      "图案短袖",
+      "针织帽",
+      "牛仔裤",
+      "牛仔",
+      "格纹长袖叠穿印花短袖",
+      "蓝色阔腿牛仔裤",
+      "印花",
+      "卡其",
+      "绿色",
+      "蓝色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0097,
+        "material": 0.0146,
+        "top": 0.0017,
+        "bottom": 0.021,
+        "pattern": 0.011
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "米色",
+          "棕色"
+        ],
+        "silhouette": "上下装均宽松",
+        "material": "牛仔质感",
+        "relation": "上浅下深",
+        "keywords": [
+          "牛仔裤",
+          "牛仔",
+          "米色",
+          "棕色",
+          "宽松"
+        ]
+      }
+    }
+  },
+  "w0503": {
+    "colors": [
+      "米色",
+      "棕色"
+    ],
+    "silhouette": "短外套与高腰长裙",
+    "material": "针织质感",
+    "relation": "浅色针织与驼棕短夹克配格纹长裙",
+    "keywords": [
+      "高领",
+      "短夹克",
+      "贝雷帽",
+      "棕色",
+      "浅色针织与驼棕短夹克",
+      "格纹长裙",
+      "针织",
+      "格纹",
+      "米色",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0031,
+        "material": 0.0004,
+        "top": 0.0274,
+        "bottom": 0.0129,
+        "pattern": 0.0034
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色",
+          "酒红"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "大衣配连衣裙，上浅下深",
+        "keywords": [
+          "大衣",
+          "连衣裙",
+          "棕色",
+          "酒红"
+        ]
+      }
+    }
+  },
+  "w0804": {
+    "colors": [
+      "米色",
+      "蓝色"
+    ],
+    "silhouette": "短开衫与蓝色斜挎包",
+    "material": "针织质感",
+    "relation": "米色菱格开衫配蓝色阔腿牛仔裤",
+    "keywords": [
+      "菱格开衫",
+      "蓝色包",
+      "牛仔裤",
+      "米色",
+      "米色菱格开衫",
+      "蓝色阔腿牛仔裤",
+      "针织",
+      "菱格",
+      "蓝色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0019,
+        "material": 0.0115,
+        "top": 0.0141,
+        "bottom": 0.0176,
+        "pattern": 0.0025
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "米色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "衬衫配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "衬衫",
+          "牛仔裤",
+          "米色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "w0201": {
+    "colors": [
+      "棕色",
+      "米白"
+    ],
+    "silhouette": "短上衣配高腰长裤",
+    "material": "针织质感",
+    "relation": "巧克力条纹针织开衫配米白阔腿裤",
+    "keywords": [
+      "领巾",
+      "条纹开衫",
+      "针织",
+      "巧克力条纹针织开衫",
+      "米白阔腿裤",
+      "条纹",
+      "棕色",
+      "米白",
+      "短上衣",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0039,
+        "material": 0.0138,
+        "top": 0.0126,
+        "bottom": 0.0006,
+        "pattern": 0.0059
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红",
+          "白色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "针织质感",
+        "relation": "上深下浅",
+        "keywords": [
+          "针织衫",
+          "针织",
+          "酒红",
+          "白色"
+        ]
+      }
+    }
+  },
+  "w0906": {
+    "colors": [
+      "酒红",
+      "藏青",
+      "蓝色"
+    ],
+    "silhouette": "短夹克露出腰线",
+    "material": "牛仔质感",
+    "relation": "酒红背心与深蓝夹克配蓝色宽松牛仔裤",
+    "keywords": [
+      "背心",
+      "夹克",
+      "帽子",
+      "酒红背心与深蓝夹克",
+      "蓝色宽松牛仔裤",
+      "牛仔",
+      "酒红",
+      "藏青",
+      "蓝色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0072,
+        "material": 0.0089,
+        "top": 0.0005,
+        "bottom": 0.0007,
+        "pattern": 0.0066
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色"
+        ],
+        "silhouette": "连身廓形",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "黑色"
+        ]
+      }
+    }
+  },
+  "w0603": {
+    "colors": [
+      "粉色",
+      "黑色",
+      "深蓝"
+    ],
+    "silhouette": "宽上装配微喇裤",
+    "material": "牛仔质感",
+    "relation": "灰色高领与粉黑条纹卫衣配深蓝微喇牛仔裤",
+    "keywords": [
+      "高领",
+      "条纹卫衣",
+      "针织帽",
+      "牛仔裤",
+      "牛仔",
+      "深蓝",
+      "灰色高领与粉黑条纹卫衣",
+      "深蓝微喇牛仔裤",
+      "条纹",
+      "粉色",
+      "黑色",
+      "宽上装"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0056,
+        "material": 0.0121,
+        "top": 0.0027,
+        "bottom": 0.0219,
+        "pattern": 0.0041
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深灰",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "牛仔质感",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "牛仔裤",
+          "牛仔",
+          "深灰",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "w0708": {
+    "colors": [
+      "米白",
+      "棕色"
+    ],
+    "silhouette": "上紧下宽",
+    "material": "待确认",
+    "relation": "细条纹修身长袖配咖色宽松长裤",
+    "keywords": [
+      "条纹长袖",
+      "阔腿裤",
+      "细条纹修身长袖",
+      "咖色宽松长裤",
+      "条纹",
+      "米白",
+      "棕色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.005,
+        "material": 0.0031,
+        "top": 0.0017,
+        "bottom": 0.0031,
+        "pattern": 0.0024
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "米色",
+          "蓝色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "米色",
+          "蓝色"
+        ]
+      }
+    }
+  },
+  "w0802": {
+    "colors": [
+      "蓝色",
+      "黑色"
+    ],
+    "silhouette": "蓝色与深色叠穿",
+    "material": "待确认",
+    "relation": "宝蓝翻领短袖与深色马甲配深色西裤",
+    "keywords": [
+      "翻领短袖",
+      "马甲",
+      "贝雷帽",
+      "黑色",
+      "宝蓝翻领短袖与深色马甲",
+      "深色西裤",
+      "蓝色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0001,
+        "material": 0.0038,
+        "top": 0.0147,
+        "bottom": 0.013,
+        "pattern": 0.0007
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "衬衫配牛仔裤，中部色块接近",
+        "keywords": [
+          "衬衫",
+          "牛仔裤",
+          "黑色"
+        ]
+      }
+    }
+  },
+  "w0605": {
+    "colors": [
+      "蓝色",
+      "紫色",
+      "深蓝"
+    ],
+    "silhouette": "宽松上下装",
+    "material": "牛仔质感",
+    "relation": "蓝紫拼色长袖配深色宽腿牛仔裤",
+    "keywords": [
+      "拼色上衣",
+      "针织帽",
+      "单肩包",
+      "牛仔裤",
+      "深蓝",
+      "宽松",
+      "蓝紫拼色长袖",
+      "深色宽腿牛仔裤",
+      "牛仔",
+      "印花",
+      "蓝色",
+      "紫色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0088,
+        "material": 0.0093,
+        "top": 0.0114,
+        "bottom": 0.0214,
+        "pattern": 0.0021
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深蓝"
+        ],
+        "silhouette": "上下装均宽松",
+        "material": "待确认",
+        "relation": "卫衣配牛仔裤，中部色块接近",
+        "keywords": [
+          "卫衣",
+          "牛仔裤",
+          "深蓝",
+          "宽松"
+        ]
+      }
+    }
+  },
+  "w0905": {
+    "colors": [
+      "橄榄绿",
+      "深棕"
+    ],
+    "silhouette": "同色系短夹克配宽裤",
+    "material": "待确认",
+    "relation": "深色短上衣与军绿夹克配橄榄绿长裤",
+    "keywords": [
+      "短上衣",
+      "夹克",
+      "腰带",
+      "深色短上衣与军绿夹克",
+      "橄榄绿长裤",
+      "橄榄绿",
+      "深棕"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0008,
+        "material": 0.0082,
+        "top": 0.0114,
+        "bottom": 0.01,
+        "pattern": 0.0021
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色",
+          "深灰"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "夹克配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "夹克",
+          "牛仔裤",
+          "棕色",
+          "深灰"
+        ]
+      }
+    }
+  },
+  "w0704": {
+    "colors": [
+      "粉色",
+      "灰色",
+      "黑色"
+    ],
+    "silhouette": "合身上装配宽裤",
+    "material": "针织质感",
+    "relation": "粉色针织马甲与条纹长袖配深色直筒裤",
+    "keywords": [
+      "长袖",
+      "针织马甲",
+      "围巾",
+      "粉色",
+      "粉色针织马甲与条纹长袖",
+      "深色直筒裤",
+      "针织",
+      "格纹",
+      "灰色",
+      "黑色",
+      "合身"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0053,
+        "material": 0.0097,
+        "top": 0.0044,
+        "bottom": 0.0018,
+        "pattern": 0.0016
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "粉色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "粉色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "w0803": {
+    "colors": [
+      "蓝色",
+      "白色",
+      "浅蓝"
+    ],
+    "silhouette": "露出衬衫领与下摆",
+    "material": "针织质感",
+    "relation": "白衬衫与蓝白条纹针织配浅蓝阔腿裤",
+    "keywords": [
+      "衬衫",
+      "条纹针织",
+      "浅蓝",
+      "白衬衫与蓝白条纹针织",
+      "浅蓝阔腿裤",
+      "针织",
+      "条纹",
+      "蓝色",
+      "白色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0016,
+        "material": 0.0102,
+        "top": 0.0112,
+        "bottom": 0.0229,
+        "pattern": 0.0046
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深蓝",
+          "浅蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "针织衫配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "针织衫",
+          "牛仔裤",
+          "深蓝",
+          "浅蓝"
+        ]
+      }
+    }
+  },
+  "w0601": {
+    "colors": [
+      "白色",
+      "红色"
+    ],
+    "silhouette": "上宽下短",
+    "material": "待确认",
+    "relation": "红色连帽内搭与白色卫衣配红色短裙",
+    "keywords": [
+      "连帽内搭",
+      "卫衣",
+      "中筒袜",
+      "短裙",
+      "红色连帽内搭与白色卫衣",
+      "红色短裙",
+      "印花",
+      "白色",
+      "红色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0121,
+        "material": 0.0061,
+        "top": 0.0102,
+        "bottom": 0.0138,
+        "pattern": 0.0072
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "待确认",
+        "relation": "大衣配短裙，中部色块接近",
+        "keywords": [
+          "大衣",
+          "短裙",
+          "酒红",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "w0908": {
+    "colors": [
+      "藏青",
+      "酒红",
+      "深蓝"
+    ],
+    "silhouette": "短外套配长裤",
+    "material": "牛仔质感",
+    "relation": "酒红内搭与藏蓝运动外套配深蓝阔腿牛仔裤",
+    "keywords": [
+      "内搭",
+      "夹克",
+      "棒球帽",
+      "牛仔裤",
+      "深蓝",
+      "酒红内搭与藏蓝运动外套",
+      "深蓝阔腿牛仔裤",
+      "牛仔",
+      "藏青",
+      "酒红"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0024,
+        "material": 0.0035,
+        "top": 0.0026,
+        "bottom": 0.0108,
+        "pattern": 0.0033
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "牛仔裤",
+          "棕色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "w0705": {
+    "colors": [
+      "米黄",
+      "蓝色",
+      "酒红"
+    ],
+    "silhouette": "露出衬衫领搭配细领带",
+    "material": "牛仔质感",
+    "relation": "米黄针织与白衬衫配蓝色印花牛仔裤",
+    "keywords": [
+      "衬衫",
+      "针织",
+      "领带",
+      "米黄针织与白衬衫",
+      "蓝色印花牛仔裤",
+      "牛仔",
+      "印花",
+      "米黄",
+      "蓝色",
+      "酒红"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0042,
+        "material": 0.0001,
+        "top": 0.0111,
+        "bottom": 0.0076,
+        "pattern": 0.0111
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "米色",
+          "灰色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "卫衣配短裤，上浅下深",
+        "keywords": [
+          "卫衣",
+          "短裤",
+          "米色",
+          "灰色"
+        ]
+      }
+    }
+  },
+  "w0903": {
+    "colors": [
+      "黄色",
+      "蓝色"
+    ],
+    "silhouette": "修身上装配宽腿牛仔裤",
+    "material": "牛仔质感",
+    "relation": "黄色复古印花短袖配蓝色宽松牛仔裤",
+    "keywords": [
+      "印花短袖",
+      "腰带",
+      "牛仔裤",
+      "黄色复古印花短袖",
+      "蓝色宽松牛仔裤",
+      "牛仔",
+      "印花",
+      "黄色",
+      "蓝色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0003,
+        "material": 0.0019,
+        "top": 0.0247,
+        "bottom": 0.0118,
+        "pattern": 0.0085
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "橙色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "T恤配牛仔裤，上浅下深",
+        "keywords": [
+          "T恤",
+          "牛仔裤",
+          "橙色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "w0606": {
+    "colors": [
+      "白色",
+      "红色"
+    ],
+    "silhouette": "宽松上装配短裙",
+    "material": "待确认",
+    "relation": "白色图案运动上衣配红色短裙",
+    "keywords": [
+      "运动上衣",
+      "长靴",
+      "棒球帽",
+      "白色",
+      "白色图案运动上衣",
+      "红色短裙",
+      "印花",
+      "红色",
+      "宽松"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0093,
+        "material": 0.0002,
+        "top": 0.0094,
+        "bottom": 0.0055,
+        "pattern": 0.0001
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "白色",
+          "酒红"
+        ],
+        "silhouette": "连身廓形",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "卫衣",
+          "白色",
+          "酒红"
+        ]
+      }
+    }
+  },
+  "w0901": {
+    "colors": [
+      "棕色",
+      "藏青"
+    ],
+    "silhouette": "合身背心与宽裤",
+    "material": "待确认",
+    "relation": "褐色条纹背心配深蓝阔腿长裤",
+    "keywords": [
+      "条纹背心",
+      "帽子",
+      "背心",
+      "深蓝",
+      "褐色条纹背心",
+      "深蓝阔腿长裤",
+      "条纹",
+      "棕色",
+      "藏青",
+      "合身"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.011,
+        "material": 0.005,
+        "top": 0.0066,
+        "bottom": 0.0086,
+        "pattern": 0.0076
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "酒红",
+          "深蓝"
+        ],
+        "silhouette": "宽上装配窄下装",
+        "material": "待确认",
+        "relation": "背心配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "背心",
+          "牛仔裤",
+          "酒红",
+          "深蓝",
+          "宽上装"
+        ]
+      }
+    }
+  },
+  "l0011": {
+    "colors": [
+      "黑色",
+      "灰色"
+    ],
+    "silhouette": "短上衣配高腰裙",
+    "material": "待确认",
+    "relation": "短款T恤配A字短裙",
+    "keywords": [
+      "黑色",
+      "短款T恤",
+      "A字短裙",
+      "条纹",
+      "灰色",
+      "短上衣",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0027,
+        "material": 0.0006,
+        "top": 0.0275,
+        "bottom": 0.012,
+        "pattern": 0.0033
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色"
+        ],
+        "silhouette": "连身廓形",
+        "material": "待确认",
+        "relation": "中部色块接近",
+        "keywords": [
+          "连衣裙",
+          "黑色"
+        ]
+      }
+    }
+  },
+  "l0245": {
+    "colors": [
+      "深蓝",
+      "米白"
+    ],
+    "silhouette": "合身上衣配高腰中长裙",
+    "material": "牛仔质感",
+    "relation": "T恤配排扣A字中长裙",
+    "keywords": [
+      "深蓝",
+      "合身",
+      "T恤",
+      "排扣A字中长裙",
+      "牛仔",
+      "几何纹",
+      "米白",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0223,
+        "material": 0.0049,
+        "top": 0.0008,
+        "bottom": 0.0021,
+        "pattern": 0.0011
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深蓝"
+        ],
+        "silhouette": "合身上衣配宽下装",
+        "material": "待确认",
+        "relation": "中部色块接近",
+        "keywords": [
+          "深蓝",
+          "合身"
+        ]
+      }
+    }
+  },
+  "l0248": {
+    "colors": [
+      "白色",
+      "蓝色"
+    ],
+    "silhouette": "短上衣配高腰中长裙",
+    "material": "牛仔质感",
+    "relation": "短款吊带上衣配毛边A字中长裙",
+    "keywords": [
+      "短款吊带上衣",
+      "毛边A字中长裙",
+      "牛仔",
+      "白色",
+      "蓝色",
+      "短上衣",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.018,
+        "material": 0.0085,
+        "top": 0.009,
+        "bottom": 0.0013,
+        "pattern": 0.0012
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色",
+          "深蓝"
+        ],
+        "silhouette": "合身上衣配宽下装",
+        "material": "待确认",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "背心",
+          "棕色",
+          "深蓝",
+          "合身"
+        ]
+      }
+    }
+  },
+  "l0107": {
+    "colors": [
+      "深蓝",
+      "蓝色"
+    ],
+    "silhouette": "合身上衣配高腰宽裤腿",
+    "material": "牛仔质感",
+    "relation": "T恤配阔腿牛仔裤",
+    "keywords": [
+      "T恤",
+      "蓝色",
+      "阔腿牛仔裤",
+      "牛仔",
+      "深蓝",
+      "高腰",
+      "合身"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0044,
+        "material": 0.0009,
+        "top": 0.0127,
+        "bottom": 0.005,
+        "pattern": 0.0018
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色",
+          "蓝色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上深下浅",
+        "keywords": [
+          "T恤",
+          "黑色",
+          "蓝色"
+        ]
+      }
+    }
+  },
+  "l0079": {
+    "colors": [
+      "棕色",
+      "白色"
+    ],
+    "silhouette": "外套束腰配九分裤",
+    "material": "待确认",
+    "relation": "系带西装外套配直筒九分裤",
+    "keywords": [
+      "棕色",
+      "系带西装外套",
+      "直筒九分裤",
+      "白色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0109,
+        "material": 0.0182,
+        "top": 0.0024,
+        "bottom": 0.0067,
+        "pattern": 0.0015
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "皮革质感",
+        "relation": "中部色块接近",
+        "keywords": [
+          "直筒裤",
+          "皮革",
+          "棕色",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "l0089": {
+    "colors": [
+      "黑色",
+      "灰色"
+    ],
+    "silhouette": "收腰西装配落地宽裤腿",
+    "material": "待确认",
+    "relation": "西装外套配阔腿西裤",
+    "keywords": [
+      "西装",
+      "黑色",
+      "西装外套",
+      "阔腿西裤",
+      "细条纹",
+      "灰色"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0112,
+        "material": 0.0208,
+        "top": 0.0321,
+        "bottom": 0.0007,
+        "pattern": 0.0031
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "皮革质感",
+        "relation": "中部色块接近",
+        "keywords": [
+          "西装",
+          "皮革",
+          "黑色",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "l0323": {
+    "colors": [
+      "豆沙粉"
+    ],
+    "silhouette": "上下装均宽松",
+    "material": "待确认",
+    "relation": "翻领外套配阔腿长裤，同色呼应",
+    "keywords": [
+      "翻领外套",
+      "阔腿长裤",
+      "豆沙粉",
+      "宽松"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.002,
+        "material": 0.0095,
+        "top": 0.0018,
+        "bottom": 0.008,
+        "pattern": 0.0037
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "红色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "中部色块接近",
+        "keywords": [
+          "阔腿裤",
+          "红色"
+        ]
+      }
+    }
+  },
+  "l0063": {
+    "colors": [
+      "酒红",
+      "黑色"
+    ],
+    "silhouette": "合身西装配高腰微喇裤",
+    "material": "待确认",
+    "relation": "西装外套配微喇裤",
+    "keywords": [
+      "西装",
+      "黑色",
+      "西装外套",
+      "微喇裤",
+      "酒红",
+      "高腰",
+      "合身"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.003,
+        "material": 0.0187,
+        "top": 0.0218,
+        "bottom": 0.0011,
+        "pattern": 0.0056
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色",
+          "紫色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "皮革质感",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "西装",
+          "皮革",
+          "黑色",
+          "紫色"
+        ]
+      }
+    }
+  },
+  "l0009": {
+    "colors": [
+      "米白"
+    ],
+    "silhouette": "轻薄上装配九分裤",
+    "material": "待确认",
+    "relation": "吊带上衣配阔腿裤，同色呼应",
+    "keywords": [
+      "吊带上衣",
+      "阔腿裤",
+      "米白"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0047,
+        "material": 0.0074,
+        "top": 0.0111,
+        "bottom": 0.0044,
+        "pattern": 0.0004
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色",
+          "灰色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "背心",
+          "棕色",
+          "灰色"
+        ]
+      }
+    }
+  },
+  "l0037": {
+    "colors": [
+      "白色",
+      "玫红"
+    ],
+    "silhouette": "短上衣配长裙",
+    "material": "缎面质感",
+    "relation": "短款背心配长裙",
+    "keywords": [
+      "短款背心",
+      "长裙",
+      "缎面",
+      "白色",
+      "玫红",
+      "短上衣"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0142,
+        "material": 0.0094,
+        "top": 0.0003,
+        "bottom": 0.0019,
+        "pattern": 0.0244
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "棕色",
+          "紫色"
+        ],
+        "silhouette": "合身上衣配宽下装",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "印花",
+          "棕色",
+          "紫色",
+          "合身"
+        ]
+      }
+    }
+  },
+  "l0250": {
+    "colors": [
+      "白色",
+      "米色",
+      "灰蓝"
+    ],
+    "silhouette": "塞衣摆配高腰中长裙",
+    "material": "待确认",
+    "relation": "V领背心配百褶中长裙",
+    "keywords": [
+      "白色",
+      "米色",
+      "V领背心",
+      "百褶中长裙",
+      "大圆点",
+      "灰蓝",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0176,
+        "material": 0.0063,
+        "top": 0.0071,
+        "bottom": 0.0079,
+        "pattern": 0.0006
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "白色",
+          "米色"
+        ],
+        "silhouette": "连身廓形",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "连衣裙",
+          "白色",
+          "米色"
+        ]
+      }
+    }
+  },
+  "l0115": {
+    "colors": [
+      "黑色",
+      "白色"
+    ],
+    "silhouette": "收腰上装配高腰开衩长裙",
+    "material": "待确认",
+    "relation": "V领短袖上衣配开衩长裙",
+    "keywords": [
+      "黑色",
+      "V领短袖上衣",
+      "开衩长裙",
+      "小印花",
+      "白色",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0123,
+        "material": 0.0071,
+        "top": 0.0247,
+        "bottom": 0.0144,
+        "pattern": 0.0136
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深灰",
+          "黑色"
+        ],
+        "silhouette": "连身廓形",
+        "material": "待确认",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "连衣裙",
+          "波点",
+          "深灰",
+          "黑色"
+        ]
+      }
+    }
+  },
+  "l0010": {
+    "colors": [
+      "黑色",
+      "蓝色"
+    ],
+    "silhouette": "短上衣配高腰下装",
+    "material": "牛仔质感",
+    "relation": "短款T恤配阔腿牛仔裤",
+    "keywords": [
+      "T恤",
+      "牛仔裤",
+      "黑色",
+      "短款T恤",
+      "阔腿牛仔裤",
+      "牛仔",
+      "蓝色",
+      "短上衣",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0057,
+        "material": 0.0088,
+        "top": 0.0063,
+        "bottom": 0.0086,
+        "pattern": 0.0027
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "T恤配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "T恤",
+          "牛仔裤",
+          "黑色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "l0247": {
+    "colors": [
+      "黑色",
+      "橄榄绿"
+    ],
+    "silhouette": "宽松上衣配高腰A字裙",
+    "material": "待确认",
+    "relation": "长袖上衣配工装中长裙",
+    "keywords": [
+      "黑色",
+      "长袖上衣",
+      "工装中长裙",
+      "橄榄绿",
+      "高腰",
+      "宽松"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0067,
+        "material": 0.0122,
+        "top": 0.0004,
+        "bottom": 0.0049,
+        "pattern": 0.0046
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色",
+          "米色"
+        ],
+        "silhouette": "合身上衣配宽下装",
+        "material": "皮革质感",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "皮革",
+          "黑色",
+          "米色",
+          "合身"
+        ]
+      }
+    }
+  },
+  "l0278": {
+    "colors": [
+      "深蓝",
+      "红色"
+    ],
+    "silhouette": "合身上衣配九分阔腿裤",
+    "material": "待确认",
+    "relation": "T恤配阔腿运动裤",
+    "keywords": [
+      "T恤",
+      "深蓝",
+      "阔腿运动裤",
+      "撞色侧条",
+      "红色",
+      "合身"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0048,
+        "material": 0.0009,
+        "top": 0.0134,
+        "bottom": 0.0096,
+        "pattern": 0.0072
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "深蓝",
+          "黑色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "T恤配阔腿裤，上下色块明度接近",
+        "keywords": [
+          "T恤",
+          "阔腿裤",
+          "深蓝",
+          "黑色"
+        ]
+      }
+    }
+  },
+  "l0007": {
+    "colors": [
+      "黑色",
+      "白色"
+    ],
+    "silhouette": "上下装均宽松",
+    "material": "待确认",
+    "relation": "宽松上衣配格纹长裤",
+    "keywords": [
+      "黑色",
+      "宽松上衣",
+      "格纹长裤",
+      "格纹",
+      "白色",
+      "宽松"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0004,
+        "material": 0.0049,
+        "top": 0.0104,
+        "bottom": 0.0006,
+        "pattern": 0.0014
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色",
+          "灰色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上深下浅",
+        "keywords": [
+          "衬衫",
+          "黑色",
+          "灰色"
+        ]
+      }
+    }
+  },
+  "l0059": {
+    "colors": [
+      "姜黄"
+    ],
+    "silhouette": "收腰上装配宽下装",
+    "material": "待确认",
+    "relation": "翻领衬衫配阔腿七分裤，同色呼应",
+    "keywords": [
+      "翻领衬衫",
+      "阔腿七分裤",
+      "点状印花",
+      "姜黄"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0089,
+        "material": 0.002,
+        "top": 0.0112,
+        "bottom": 0.0041,
+        "pattern": 0.0016
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "橙色",
+          "棕色"
+        ],
+        "silhouette": "长外套叠穿",
+        "material": "待确认",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "大衣",
+          "橙色",
+          "棕色",
+          "长外套"
+        ]
+      }
+    }
+  },
+  "l0038": {
+    "colors": [
+      "黑色",
+      "浅蓝",
+      "深蓝"
+    ],
+    "silhouette": "合身上衣配宽下装",
+    "material": "牛仔质感",
+    "relation": "T恤配阔腿牛仔裤",
+    "keywords": [
+      "T恤",
+      "牛仔裤",
+      "黑色",
+      "深蓝",
+      "阔腿牛仔裤",
+      "牛仔",
+      "拼接",
+      "浅蓝",
+      "合身"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0011,
+        "material": 0.009,
+        "top": 0.0098,
+        "bottom": 0.0075,
+        "pattern": 0.0024
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "黑色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "T恤配牛仔裤，上下色块明度接近",
+        "keywords": [
+          "T恤",
+          "牛仔裤",
+          "黑色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "l0319": {
+    "colors": [
+      "酒红",
+      "蓝灰",
+      "姜黄"
+    ],
+    "silhouette": "宽松上衣配锥形九分裤",
+    "material": "待确认",
+    "relation": "长袖卫衣配束脚裤",
+    "keywords": [
+      "宽松",
+      "长袖卫衣",
+      "束脚裤",
+      "撞色拼接,几何纹",
+      "酒红",
+      "蓝灰",
+      "姜黄"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0075,
+        "material": 0.0126,
+        "top": 0.0055,
+        "bottom": 0.0081,
+        "pattern": 0.0183
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "浅蓝"
+        ],
+        "silhouette": "上下装均宽松",
+        "material": "绗缝质感",
+        "relation": "中部色块接近",
+        "keywords": [
+          "阔腿裤",
+          "印花",
+          "绗缝",
+          "浅蓝",
+          "宽松"
+        ]
+      }
+    }
+  },
+  "l0304": {
+    "colors": [
+      "蓝绿",
+      "米白"
+    ],
+    "silhouette": "短上衣配高腰阔腿长裤",
+    "material": "缎面感",
+    "relation": "无袖上衣配阔腿裤",
+    "keywords": [
+      "无袖上衣",
+      "阔腿裤",
+      "缎面感",
+      "几何纹",
+      "蓝绿",
+      "米白",
+      "短上衣",
+      "高腰"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0046,
+        "material": 0.0054,
+        "top": 0.0063,
+        "bottom": 0.0026,
+        "pattern": 0.0151
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "蓝色",
+          "深蓝"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上下色块明度接近",
+        "keywords": [
+          "印花",
+          "蓝色",
+          "深蓝"
+        ]
+      }
+    }
+  },
+  "l0124": {
+    "colors": [
+      "玫红",
+      "白色"
+    ],
+    "silhouette": "宽松外层配九分锥形裤",
+    "material": "待确认",
+    "relation": "翻领衬衫叠穿背心配卷边锥形裤",
+    "keywords": [
+      "翻领衬衫叠穿背心",
+      "卷边锥形裤",
+      "玫红",
+      "白色",
+      "宽松"
+    ],
+    "method": "clip+palette+review",
+    "evidence": {
+      "margins": {
+        "silhouette": 0.0035,
+        "material": 0.005,
+        "top": 0.0138,
+        "bottom": 0.0004,
+        "pattern": 0.0042
+      },
+      "colorMethod": "中心分区估色",
+      "beforeReview": {
+        "colors": [
+          "紫色"
+        ],
+        "silhouette": "版型待确认",
+        "material": "待确认",
+        "relation": "上浅下深",
+        "keywords": [
+          "西装",
+          "紫色"
+        ]
+      }
+    }
+  }
+}

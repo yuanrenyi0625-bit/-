@@ -1,0 +1,195 @@
+[
+  {
+    "id": "urban-varsity-burgundy",
+    "name": "酒红拼袖棒球夹克",
+    "category": "外套",
+    "color": "酒红",
+    "hex": "#631C2A",
+    "warmth": 3,
+    "styles": [
+      "street",
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "毛呢",
+    "pattern": "拼色",
+    "formality": 1,
+    "boldness": 4,
+    "details": "米白拼袖，撞色罗纹，按扣门襟",
+    "photo": "assets/winter/urban-varsity-burgundy.jpg",
+    "source": "https://www.goldenbearstore.com/collections/varsity-jackets"
+  },
+  {
+    "id": "urban-knit-blue-stripes",
+    "name": "蓝白细条纹针织衫",
+    "category": "上装",
+    "color": "蓝色",
+    "hex": "#4D94C6",
+    "warmth": 2,
+    "styles": [
+      "campus",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "条纹",
+    "formality": 2,
+    "boldness": 3,
+    "details": "蓝底白细条纹，落肩圆领",
+    "photo": "assets/winter/urban-knit-blue-stripes.jpg",
+    "source": "https://www.kule.com/products/the-peyton-royal-white"
+  },
+  {
+    "id": "urban-sweatshirt-charcoal",
+    "name": "炭黑复古骑士图案卫衣",
+    "category": "上装",
+    "color": "炭黑",
+    "hex": "#292A2D",
+    "warmth": 2,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "印花",
+    "formality": 1,
+    "boldness": 4,
+    "details": "做旧马术图案，圆领罗纹",
+    "photo": "assets/winter/urban-sweatshirt-charcoal.jpg",
+    "source": "https://asherandrye.com/products/pointer-and-pine-sad-cowboys-club-crewneck-charcoal?srsltid=AfmBOopDiSQvFa_v4rmsQ2KgPdsqb63sMqC6crHGseGhWjrK1vu4bg-t"
+  },
+  {
+    "id": "urban-shacket-red-plaid",
+    "name": "红黑格纹长款衬衫外套",
+    "category": "外套",
+    "color": "红黑",
+    "hex": "#822B33",
+    "warmth": 3,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "毛呢",
+    "pattern": "格纹",
+    "formality": 1,
+    "boldness": 4,
+    "details": "红黑大格、翻领、衬衫式扣襟",
+    "photo": "assets/winter/urban-shacket-red-plaid.jpg",
+    "source": "https://www.torrid.com/product/wool-longline-shacket/19017486.html"
+  },
+  {
+    "id": "urban-tee-yellow-graphic",
+    "name": "明黄色复古卡通印花T恤",
+    "category": "上装",
+    "color": "黄色",
+    "hex": "#F2D674",
+    "warmth": 1,
+    "styles": [
+      "retro",
+      "street"
+    ],
+    "silhouette": "合身",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "印花",
+    "formality": 1,
+    "boldness": 4,
+    "details": "黑色卡通与复古胸前印花",
+    "photo": "assets/winter/urban-tee-yellow-graphic.jpg",
+    "source": "https://www.goat.com/apparel/stussy-rat-pigment-dyed-tee-butter-1904840-butt"
+  },
+  {
+    "id": "urban-cap-red-letter",
+    "name": "红色字母刺绣棒球帽",
+    "category": "配饰",
+    "color": "红色",
+    "hex": "#C71E32",
+    "warmth": 0,
+    "styles": [
+      "street",
+      "campus",
+      "retro"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "刺绣",
+    "formality": 1,
+    "boldness": 4,
+    "details": "正面白色刺绣，弯檐",
+    "photo": "assets/winter/urban-cap-red-letter.jpg",
+    "source": "https://www.mlbshop.com/washington-nationals/mens-washington-nationals-new-era-red-replica-core-classic-9twenty-adjustable-hat/t-36786770%2Bp-0462919725600%2Bz-9-2291266823"
+  },
+  {
+    "id": "urban-bag-cobalt",
+    "name": "钴蓝弧形单肩包",
+    "category": "配饰",
+    "color": "钴蓝",
+    "hex": "#33369B",
+    "warmth": 0,
+    "styles": [
+      "campus",
+      "retro",
+      "street"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "仿皮",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "弧形翻盖，窄肩带",
+    "photo": "assets/winter/urban-bag-cobalt.jpg",
+    "source": "https://www.endource.com/product/charles-and-keith-curved-front-flap-shoulder-bag/Y2Ef2UbJnQABqrTk"
+  },
+  {
+    "id": "urban-jeans-acid-wash",
+    "name": "重水洗阔腿牛仔裤",
+    "category": "下装",
+    "color": "浅蓝",
+    "hex": "#748998",
+    "warmth": 2,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "牛仔",
+    "pattern": "水洗",
+    "formality": 1,
+    "boldness": 4,
+    "details": "高对比酸洗，低腰宽裤管及毛边裤脚",
+    "photo": "assets/winter/urban-jeans-acid-wash.jpg",
+    "source": "https://www.marquesalmeida.com/products/acid-wash-denim-boyfriend-trousers"
+  },
+  {
+    "id": "urban-trousers-brown-plaid",
+    "name": "深棕复古格纹阔腿裤",
+    "category": "下装",
+    "color": "深棕",
+    "hex": "#51453A",
+    "warmth": 2,
+    "styles": [
+      "retro",
+      "campus",
+      "street"
+    ],
+    "silhouette": "宽松",
+    "length": "长款",
+    "material": "梭织",
+    "pattern": "格纹",
+    "formality": 2,
+    "boldness": 3,
+    "details": "深棕大格，高腰阔腿",
+    "photo": "assets/winter/urban-trousers-brown-plaid.jpg",
+    "source": "https://www.weekday.com/en-ww/p/women/trousers/loose/high-waisted-wide-leg-twill-trousers-checked-brown-1296223004/"
+  }
+]

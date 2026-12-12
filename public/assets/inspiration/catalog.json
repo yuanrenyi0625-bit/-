@@ -1,0 +1,916 @@
+[
+  {
+    "id": "w0401",
+    "src": "assets/inspiration/lookbook4.png",
+    "style": "campus",
+    "region": [
+      557,
+      0,
+      523,
+      1440
+    ],
+    "sourceNumber": 4,
+    "styleName": "清爽学院",
+    "layerNames": [
+      "衬衫",
+      "开衫",
+      "单肩包"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "蓝衬衫与灰条纹开衫配黑色阔腿裤",
+    "layered": true
+  },
+  {
+    "id": "w0501",
+    "src": "assets/inspiration/lookbook5.png",
+    "style": "romantic",
+    "region": [
+      0,
+      130,
+      360,
+      1150
+    ],
+    "sourceNumber": 5,
+    "styleName": "温柔知性",
+    "layerNames": [
+      "高领",
+      "大衣",
+      "长靴"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "米色高领与燕麦长大衣配咖色短裙",
+    "layered": true
+  },
+  {
+    "id": "w0101",
+    "src": "assets/inspiration/lookbook1.png",
+    "style": "retro",
+    "region": [
+      0,
+      0,
+      1080,
+      1440
+    ],
+    "sourceNumber": 1,
+    "styleName": "复古风",
+    "layerNames": [
+      "高领",
+      "短外套",
+      "帆布鞋"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "象牙白高领与橄榄绿外套配米白阔腿裤",
+    "layered": true
+  },
+  {
+    "id": "w0604",
+    "src": "assets/inspiration/lookbook6.png",
+    "style": "street",
+    "region": [
+      0,
+      720,
+      360,
+      720
+    ],
+    "sourceNumber": 6,
+    "styleName": "美式街头",
+    "layerNames": [
+      "衬衫",
+      "棒球夹克",
+      "棒球帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "格纹衬衫与酒红棒球夹克配米白工装裤",
+    "layered": true
+  },
+  {
+    "id": "w0801",
+    "src": "assets/inspiration/lookbook8.png",
+    "style": "campus",
+    "region": [
+      16,
+      267,
+      226,
+      1020
+    ],
+    "sourceNumber": 8,
+    "styleName": "清爽学院",
+    "layerNames": [
+      "衬衫",
+      "针织马甲",
+      "贝雷帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "白衬衫与宝蓝针织马甲配卡其阔腿裤",
+    "layered": true
+  },
+  {
+    "id": "w0907",
+    "src": "assets/inspiration/lookbook9.png",
+    "style": "retro",
+    "region": [
+      540,
+      720,
+      270,
+      720
+    ],
+    "sourceNumber": 9,
+    "styleName": "复古风",
+    "layerNames": [
+      "短上衣",
+      "格纹衬衫",
+      "牛仔裤"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "深色短上衣与红格衬衫配水洗阔腿牛仔裤",
+    "layered": true
+  },
+  {
+    "id": "w0502",
+    "src": "assets/inspiration/lookbook5.png",
+    "style": "romantic",
+    "region": [
+      360,
+      130,
+      360,
+      1150
+    ],
+    "sourceNumber": 5,
+    "styleName": "温柔知性",
+    "layerNames": [
+      "衬衫",
+      "毛衣",
+      "围巾"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "白衬衫与巧克力棕毛衣配咖色阔腿裤",
+    "layered": true
+  },
+  {
+    "id": "w0702",
+    "src": "assets/inspiration/lookbook7.png",
+    "style": "formal",
+    "region": [
+      270,
+      0,
+      270,
+      720
+    ],
+    "sourceNumber": 7,
+    "styleName": "日常通勤",
+    "layerNames": [
+      "印花上衣",
+      "格纹长裤",
+      "单肩包"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "姜黄印花针织上衣配棕色格纹长裤",
+    "layered": false
+  },
+  {
+    "id": "w0301",
+    "src": "assets/inspiration/lookbook3.png",
+    "style": "retro",
+    "region": [
+      557,
+      0,
+      523,
+      1440
+    ],
+    "sourceNumber": 3,
+    "styleName": "复古风",
+    "layerNames": [
+      "条纹开衫",
+      "棕色围巾"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "棕绿条纹开衫配咖啡色阔腿裤",
+    "layered": false
+  },
+  {
+    "id": "w0602",
+    "src": "assets/inspiration/lookbook6.png",
+    "style": "street",
+    "region": [
+      360,
+      0,
+      360,
+      720
+    ],
+    "sourceNumber": 6,
+    "styleName": "美式街头",
+    "layerNames": [
+      "格纹长袖",
+      "图案短袖",
+      "针织帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "格纹长袖叠穿印花短袖配蓝色阔腿牛仔裤",
+    "layered": true
+  },
+  {
+    "id": "w0503",
+    "src": "assets/inspiration/lookbook5.png",
+    "style": "romantic",
+    "region": [
+      720,
+      130,
+      360,
+      1150
+    ],
+    "sourceNumber": 5,
+    "styleName": "温柔知性",
+    "layerNames": [
+      "高领",
+      "短夹克",
+      "贝雷帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "浅色针织与驼棕短夹克配格纹长裙",
+    "layered": true
+  },
+  {
+    "id": "w0804",
+    "src": "assets/inspiration/lookbook8.png",
+    "style": "campus",
+    "region": [
+      700,
+      267,
+      226,
+      1020
+    ],
+    "sourceNumber": 8,
+    "styleName": "清爽学院",
+    "layerNames": [
+      "菱格开衫",
+      "蓝色包"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "米色菱格开衫配蓝色阔腿牛仔裤",
+    "layered": false
+  },
+  {
+    "id": "w0201",
+    "src": "assets/inspiration/lookbook2.png",
+    "style": "retro",
+    "region": [
+      557,
+      0,
+      523,
+      1440
+    ],
+    "sourceNumber": 2,
+    "styleName": "复古风",
+    "layerNames": [
+      "领巾",
+      "条纹开衫"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "巧克力条纹针织开衫配米白阔腿裤",
+    "layered": false
+  },
+  {
+    "id": "w0906",
+    "src": "assets/inspiration/lookbook9.png",
+    "style": "retro",
+    "region": [
+      270,
+      720,
+      270,
+      720
+    ],
+    "sourceNumber": 9,
+    "styleName": "复古风",
+    "layerNames": [
+      "背心",
+      "夹克",
+      "帽子"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "酒红背心与深蓝夹克配蓝色宽松牛仔裤",
+    "layered": true
+  },
+  {
+    "id": "w0603",
+    "src": "assets/inspiration/lookbook6.png",
+    "style": "street",
+    "region": [
+      720,
+      0,
+      360,
+      720
+    ],
+    "sourceNumber": 6,
+    "styleName": "美式街头",
+    "layerNames": [
+      "高领",
+      "条纹卫衣",
+      "针织帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "灰色高领与粉黑条纹卫衣配深蓝微喇牛仔裤",
+    "layered": true
+  },
+  {
+    "id": "w0708",
+    "src": "assets/inspiration/lookbook7.png",
+    "style": "formal",
+    "region": [
+      810,
+      720,
+      270,
+      720
+    ],
+    "sourceNumber": 7,
+    "styleName": "日常通勤",
+    "layerNames": [
+      "条纹长袖",
+      "阔腿裤"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "细条纹修身长袖配咖色宽松长裤",
+    "layered": false
+  },
+  {
+    "id": "w0802",
+    "src": "assets/inspiration/lookbook8.png",
+    "style": "campus",
+    "region": [
+      244,
+      267,
+      226,
+      1020
+    ],
+    "sourceNumber": 8,
+    "styleName": "清爽学院",
+    "layerNames": [
+      "翻领短袖",
+      "马甲",
+      "贝雷帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "宝蓝翻领短袖与深色马甲配深色西裤",
+    "layered": true
+  },
+  {
+    "id": "w0605",
+    "src": "assets/inspiration/lookbook6.png",
+    "style": "street",
+    "region": [
+      360,
+      720,
+      360,
+      720
+    ],
+    "sourceNumber": 6,
+    "styleName": "美式街头",
+    "layerNames": [
+      "拼色上衣",
+      "针织帽",
+      "单肩包"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "蓝紫拼色长袖配深色宽腿牛仔裤",
+    "layered": false
+  },
+  {
+    "id": "w0905",
+    "src": "assets/inspiration/lookbook9.png",
+    "style": "retro",
+    "region": [
+      0,
+      720,
+      270,
+      720
+    ],
+    "sourceNumber": 9,
+    "styleName": "复古风",
+    "layerNames": [
+      "短上衣",
+      "夹克",
+      "腰带"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "深色短上衣与军绿夹克配橄榄绿长裤",
+    "layered": true
+  },
+  {
+    "id": "w0704",
+    "src": "assets/inspiration/lookbook7.png",
+    "style": "formal",
+    "region": [
+      810,
+      0,
+      270,
+      720
+    ],
+    "sourceNumber": 7,
+    "styleName": "日常通勤",
+    "layerNames": [
+      "长袖",
+      "针织马甲",
+      "围巾"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "粉色针织马甲与条纹长袖配深色直筒裤",
+    "layered": true
+  },
+  {
+    "id": "w0803",
+    "src": "assets/inspiration/lookbook8.png",
+    "style": "campus",
+    "region": [
+      472,
+      267,
+      226,
+      1020
+    ],
+    "sourceNumber": 8,
+    "styleName": "清爽学院",
+    "layerNames": [
+      "衬衫",
+      "条纹针织"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "白衬衫与蓝白条纹针织配浅蓝阔腿裤",
+    "layered": true
+  },
+  {
+    "id": "w0601",
+    "src": "assets/inspiration/lookbook6.png",
+    "style": "street",
+    "region": [
+      0,
+      0,
+      360,
+      720
+    ],
+    "sourceNumber": 6,
+    "styleName": "美式街头",
+    "layerNames": [
+      "连帽内搭",
+      "卫衣",
+      "中筒袜"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "红色连帽内搭与白色卫衣配红色短裙",
+    "layered": true
+  },
+  {
+    "id": "w0908",
+    "src": "assets/inspiration/lookbook9.png",
+    "style": "retro",
+    "region": [
+      810,
+      720,
+      270,
+      720
+    ],
+    "sourceNumber": 9,
+    "styleName": "复古风",
+    "layerNames": [
+      "内搭",
+      "夹克",
+      "棒球帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "酒红内搭与藏蓝运动外套配深蓝阔腿牛仔裤",
+    "layered": true
+  },
+  {
+    "id": "w0705",
+    "src": "assets/inspiration/lookbook7.png",
+    "style": "formal",
+    "region": [
+      0,
+      720,
+      270,
+      720
+    ],
+    "sourceNumber": 7,
+    "styleName": "日常通勤",
+    "layerNames": [
+      "衬衫",
+      "针织",
+      "领带"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "米黄针织与白衬衫配蓝色印花牛仔裤",
+    "layered": true
+  },
+  {
+    "id": "w0903",
+    "src": "assets/inspiration/lookbook9.png",
+    "style": "retro",
+    "region": [
+      540,
+      0,
+      270,
+      720
+    ],
+    "sourceNumber": 9,
+    "styleName": "复古风",
+    "layerNames": [
+      "印花短袖",
+      "腰带"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "黄色复古印花短袖配蓝色宽松牛仔裤",
+    "layered": false
+  },
+  {
+    "id": "w0606",
+    "src": "assets/inspiration/lookbook6.png",
+    "style": "street",
+    "region": [
+      720,
+      720,
+      360,
+      720
+    ],
+    "sourceNumber": 6,
+    "styleName": "美式街头",
+    "layerNames": [
+      "运动上衣",
+      "长靴",
+      "棒球帽"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "白色图案运动上衣配红色短裙",
+    "layered": false
+  },
+  {
+    "id": "w0901",
+    "src": "assets/inspiration/lookbook9.png",
+    "style": "retro",
+    "region": [
+      0,
+      0,
+      270,
+      720
+    ],
+    "sourceNumber": 9,
+    "styleName": "复古风",
+    "layerNames": [
+      "条纹背心",
+      "帽子"
+    ],
+    "author": "用户提供",
+    "synthetic": false,
+    "source": "",
+    "license": "",
+    "title": "褐色条纹背心配深蓝阔腿长裤",
+    "layered": false
+  },
+  {
+    "id": "l0011",
+    "style": "campus",
+    "src": "assets/inspiration/l0011.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=11",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 11
+  },
+  {
+    "id": "l0245",
+    "style": "campus",
+    "src": "assets/inspiration/l0245.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=245",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 245
+  },
+  {
+    "id": "l0248",
+    "style": "campus",
+    "src": "assets/inspiration/l0248.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=248",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 248
+  },
+  {
+    "id": "l0107",
+    "style": "campus",
+    "src": "assets/inspiration/l0107.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=107",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 107
+  },
+  {
+    "id": "l0079",
+    "style": "formal",
+    "src": "assets/inspiration/l0079.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=79",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 79
+  },
+  {
+    "id": "l0089",
+    "style": "formal",
+    "src": "assets/inspiration/l0089.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=89",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 89
+  },
+  {
+    "id": "l0323",
+    "style": "formal",
+    "src": "assets/inspiration/l0323.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=323",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 323
+  },
+  {
+    "id": "l0063",
+    "style": "formal",
+    "src": "assets/inspiration/l0063.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=63",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 63
+  },
+  {
+    "id": "l0009",
+    "style": "romantic",
+    "src": "assets/inspiration/l0009.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=9",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 9
+  },
+  {
+    "id": "l0037",
+    "style": "romantic",
+    "src": "assets/inspiration/l0037.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=37",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 37
+  },
+  {
+    "id": "l0250",
+    "style": "romantic",
+    "src": "assets/inspiration/l0250.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=250",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 250
+  },
+  {
+    "id": "l0115",
+    "style": "romantic",
+    "src": "assets/inspiration/l0115.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=115",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 115
+  },
+  {
+    "id": "l0010",
+    "style": "street",
+    "src": "assets/inspiration/l0010.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=10",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 10
+  },
+  {
+    "id": "l0247",
+    "style": "street",
+    "src": "assets/inspiration/l0247.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=247",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 247
+  },
+  {
+    "id": "l0278",
+    "style": "street",
+    "src": "assets/inspiration/l0278.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=278",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 278
+  },
+  {
+    "id": "l0007",
+    "style": "retro",
+    "src": "assets/inspiration/l0007.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=7",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 7
+  },
+  {
+    "id": "l0059",
+    "style": "retro",
+    "src": "assets/inspiration/l0059.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=59",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 59
+  },
+  {
+    "id": "l0038",
+    "style": "avant",
+    "src": "assets/inspiration/l0038.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=38",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 38
+  },
+  {
+    "id": "l0319",
+    "style": "avant",
+    "src": "assets/inspiration/l0319.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=319",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 319
+  },
+  {
+    "id": "l0304",
+    "style": "avant",
+    "src": "assets/inspiration/l0304.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=304",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 304
+  },
+  {
+    "id": "l0124",
+    "style": "avant",
+    "src": "assets/inspiration/l0124.jpg",
+    "author": "Paul Duff, Akshat Gupta, Ian Anderson · Glance InMobi Pte. Ltd.",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "source": "https://huggingface.co/datasets/glanceai/VTON-Synthetic-Pairs/viewer/womens-lowerwear/test?row=124",
+    "dataset": "Glance VTON Synthetic Pairs",
+    "synthetic": true,
+    "modifications": "Resized, converted to JPEG",
+    "row": 124
+  }
+]
