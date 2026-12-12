@@ -42,28 +42,6 @@
     "source": "https://www2.hm.com/en_us/productpage.1264527003.html"
   },
   {
-    "id": "knitCobaltVest",
-    "name": "宝蓝 V 领针织马甲",
-    "category": "上装",
-    "color": "宝蓝",
-    "hex": "#183d89",
-    "warmth": 2,
-    "styles": [
-      "campus",
-      "retro",
-      "street"
-    ],
-    "silhouette": "常规",
-    "length": "常规",
-    "material": "针织",
-    "pattern": "纯色",
-    "formality": 2,
-    "boldness": 4,
-    "details": "V 领无袖，罗纹下摆，适合叠穿",
-    "photo": "assets/winter/knitCobaltVest.jpg",
-    "source": "https://www.vogue.com/article/fall-2022-colorful-sweater-outfits"
-  },
-  {
     "id": "knitCreamTurtleneck",
     "name": "奶油米高领针织打底",
     "category": "上装",

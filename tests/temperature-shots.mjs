@@ -19,10 +19,10 @@ const PAGES = {
   before: `${BASE}/before-compare.html#style`
 };
 
-const desktopCases = ['w0401', 'w0501', 'w0604', 'w0702', 'w0801', 'w0907'].map(id => ({
+const desktopCases = ['w0401', 'w0501', 'w0603', 'w0704', 'w0803', 'w0901'].map(id => ({
   id, temp: 12, width: 1366, height: 910, dsf: 1, mobile: false
 }));
-const mobileCases = ['w0401', 'w0604'].map(id => ({
+const mobileCases = ['w0401', 'w0603'].map(id => ({
   id, temp: 12, width: 390, height: 844, dsf: 2, mobile: true
 }));
 

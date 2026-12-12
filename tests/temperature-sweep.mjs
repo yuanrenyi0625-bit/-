@@ -55,10 +55,10 @@ const entry = id => {
 const cases = [
   ['w0401', 'campus', '清爽学院'],
   ['w0501', 'romantic', '温柔知性'],
-  ['w0604', 'street', '美式街头'],
-  ['w0702', 'formal', '日常通勤'],
-  ['w0801', 'campus', '清爽学院'],
-  ['w0907', 'retro', '复古风'],
+  ['w0603', 'street', '美式街头'],
+  ['w0704', 'formal', '日常通勤'],
+  ['w0803', 'campus', '清爽学院'],
+  ['w0901', 'americana', '美式复古'],
 ];
 const temps = [5, 12, 17, 22, 30];
 
@@ -167,7 +167,7 @@ for (const [id] of cases) {
 
 // ---------- 专项核对 3：通勤上班 vs 正式汇报（12°C） ----------
 const sceneRows = [];
-for (const id of ['w0702', 'w0801']) {
+for (const id of ['w0704', 'w0803']) {
   const ref = entry(id);
   const comm = runVersion(after.page, afterApi, 'after', ref, 12, '通勤上班').all[0];
   const formal = runVersion(after.page, afterApi, 'after', ref, 12, '正式汇报').all[0];
@@ -197,17 +197,12 @@ const refChecks = [];
   });
 }
 for (const temp of [22, 30]) {
-  const ref = entry('w0907');
+  const ref = entry('w0901');
   const warm = runVersion(after.page, afterApi, 'after', ref, temp).all[0];
   if (warm) warm._pieces = pieces(warm, after.page.seedItems);
   const p = warm?._pieces;
-  const layerNames = [p?.top, p?.mid, p?.outer].filter(Boolean).map(i => i.name + ' ' + (i.details || '')).join(' ');
   refChecks.push({
-    id: 'w0907', temp, ref,
-    upperPlaid: /格纹|格/.test(layerNames),
-    shirtKept: /衬衫/.test(layerNames),
-    denimKept: !!p?.bottom && /牛仔|水洗/.test(p.bottom.name + ' ' + (p.bottom.material || '') + ' ' + (p.bottom.details || '')),
-    plaidBottom: !!p?.bottom && /格纹|格/.test(p.bottom.name),
+    id: 'w0901', temp, ref,
     topName: p?.top?.name || '无候选', bottomName: p?.bottom?.name || '—'
   });
 }
@@ -246,22 +241,22 @@ for (const r of rows) {
       fix: '低温段下装强制 warmth≥2 且排除轻薄/雪纺/松紧腰；如保留需在理由里说明叠穿方式。'});
   }
 }
-// 已知待观察：w0604 5°C 首选上装出现“雾粉真丝衬衫”，与美式街头参考气质不符。
+// 已知待观察：w0603 5°C 首选上装出现“雾粉真丝衬衫”，与美式街头参考气质不符。
 {
-  const r = rows.find(x => x.id === 'w0604' && x.temp === 5);
+  const r = rows.find(x => x.id === 'w0603' && x.temp === 5);
   const top = r?.afterTop?._pieces.top;
   if (top && /雾粉真丝衬衫/.test(top.name)) {
-    anomalies.push({id: 'w0604', temp: 5, scene: '日常上课',
+    anomalies.push({id: 'w0603', temp: 5, scene: '日常上课',
       phenomenon: '首选上装为“雾粉真丝衬衫”（雪纺、warmth 1、romantic 风格），与酒红棒球夹克＋米白工装裤的美式街头参考气质不符',
       suspect: '低温段合规上装候选偏少，街头/复古厚上装排分靠后，romantic 薄衬衫靠风格分顶替；部位配色奖励没有压住气质错位',
       fix: '低温段优先放行街头/复古/学院厚上装；对与参考风格冲突的单品（romantic 雪纺配 street 参考）追加气质扣罚；补足街头厚衬衫/卫衣候选。'});
   }
 }
-// 延伸观察：w0604 暖温段首选上装仍落在雾粉真丝衬衫，街头气质不足。
-for (const r of rows.filter(x => x.id === 'w0604' && [17, 22, 30].includes(x.temp))) {
+// 延伸观察：w0603 暖温段首选上装仍落在雾粉真丝衬衫，街头气质不足。
+for (const r of rows.filter(x => x.id === 'w0603' && [17, 22, 30].includes(x.temp))) {
   const top = r.afterTop?._pieces.top;
   if (top && /雾粉真丝衬衫/.test(top.name)) {
-    anomalies.push({id: 'w0604', temp: r.temp, scene: '日常上课', nature: '气质错位（纯 romantic 上装配 street 参考）',
+    anomalies.push({id: 'w0603', temp: r.temp, scene: '日常上课', nature: '气质错位（纯 romantic 上装配 street 参考）',
       phenomenon: r.temp + '°C 首选上装仍为“雾粉真丝衬衫”，美式街头参考的格纹衬衫/工装气质未被保留',
       suspect: '暖温段街头候选上装排分靠后，romantic 衬衫被风格与配色分顶到前面；参考单品（格纹衬衫）未被优先匹配',
       accept: '待修：纯 romantic 单品配 street 参考仍未被拦住，需继续追加气质扣罚或补足街头短袖/衬衫候选',
@@ -334,9 +329,8 @@ for (const c of refChecks) {
     md.push('  - 实测首选上装：' + c.topName + '；外套：' + c.outerName + '。');
     md.push('  - 长外套轮廓是否保留：' + (c.outerKept ? '是' : '否') + '；高领/针织内搭轮廓是否保留：' + (c.highNeckKept ? '是' : '否') + '。');
   } else {
-    md.push('  - 参考：深色短上衣＋红格衬衫＋水洗阔腿牛仔裤。');
+    md.push('  - 参考：棕色条纹背心＋深蓝阔腿长裤。');
     md.push('  - 实测首选上装：' + c.topName + '；下装：' + c.bottomName + '。');
-    md.push('  - 上半身格纹是否保留：' + (c.upperPlaid ? '是' : '否') + '；基础衬衫是否保留（非参考红格衬衫）：' + (c.shirtKept ? '是' : '否') + '；格纹裤是否保留：' + (c.plaidBottom ? '是' : '否') + '；水洗牛仔下装是否保留：' + (c.denimKept ? '是' : '否') + '。');
   }
 }
 md.push('');
@@ -403,18 +397,16 @@ for (const c of refChecks) {
     const ok = c.outerKept && c.highNeckKept;
     md.push('- w0501 5°C：' + (ok ? '保留了长外套与高领/针织内搭的轮廓，低温改写合理' : '长外套或高领内搭轮廓丢失，改写偏离参考图') + '（上装 ' + c.topName + '，外套 ' + c.outerName + '）。');
   } else {
-    const kept = [c.upperPlaid ? '上半身格纹' : null, c.shirtKept ? '基础衬衫（非红格衬衫）' : null, c.plaidBottom ? '格纹裤' : null, c.denimKept ? '水洗牛仔' : null].filter(Boolean);
-    const lost = [c.upperPlaid ? null : '上半身格纹', c.shirtKept ? null : '基础衬衫', c.plaidBottom ? null : '格纹裤', c.denimKept ? null : '水洗牛仔'].filter(Boolean);
-    md.push('- w0907 ' + c.temp + '°C：' + (lost.length ? '未保留' + lost.join('、') + '，升温改写部分偏离参考图' : '格纹/衬衫与水洗牛仔气质均保留，升温改写合理') + '（上装 ' + c.topName + '，下装 ' + c.bottomName + '；保留：' + (kept.length ? kept.join('、') : '无') + '）。');
+    md.push('- w0901 ' + c.temp + '°C：首选上装 ' + c.topName + '，下装 ' + c.bottomName + '；参考为棕色条纹背心与深蓝阔腿裤。');
   }
 }
 md.push('');
 
-md.push('### 5. w0604 逐温度首选上装核对（真丝/雪纺衬衫是否仍在）');
+md.push('### 5. w0603 逐温度首选上装核对（真丝/雪纺衬衫是否仍在）');
 md.push('');
 {
-  const w0604 = rows.filter(r => r.id === 'w0604').sort((a, b) => a.temp - b.temp);
-  for (const r of w0604) {
+  const w0603 = rows.filter(r => r.id === 'w0603').sort((a, b) => a.temp - b.temp);
+  for (const r of w0603) {
     const top = r.afterTop?._pieces.top;
     const isSilk = /真丝|雪纺|镂空|薄款/.test(top?.name + ' ' + (top?.details || '') || '');
     md.push('- ' + r.temp + '°C：' + (top?.name || '无候选') + '（warmth ' + (top?.warmth ?? '—') + '）；是否真丝/雪纺薄衬衫：' + (isSilk ? '是' : '否') + '。');
@@ -472,7 +464,7 @@ md.push('');
 md.push('## 六、截图记录（artifacts/shots/）');
 md.push('');
 md.push('- 截图由 `node tests/temperature-shots.mjs` 用 playwright-core（headless Chrome）生成；Open-Meteo 请求已在 route 层拦掉，`state.weather` 固定为 12°C、min 9、rain 10，场景日常上课，女 22 岁。');
-md.push('- 桌面 1366 宽：6 个案例各一张 before/after；手机 390 宽（deviceScaleFactor 2）：w0401、w0604 各一张 before/after。');
+md.push('- 桌面 1366 宽：6 个案例各一张 before/after；手机 390 宽（deviceScaleFactor 2）：w0401、w0603 各一张 before/after。');
 md.push('- 目检结论：灵感结果面板均停在单品列表 / “试穿这套 →”，未截到首页或空白；参考图卡片内 `ins-slice` SVG 裁切未见变形、拉伸或错位。');
 md.push('- 口径说明：浏览器结果走 `/api/similar`，服务端会在前端候选集上按参考图相似度重排，因此页面首选与本地 `buildCandidates` 排序第 1 套可能略有出入；上表数据以本地规则计算为准。');
 md.push('');

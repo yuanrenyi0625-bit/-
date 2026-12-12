@@ -80,7 +80,7 @@ try {
   // 三层/搭配板呈现检查：中层若存在，应出现在上身预览的穿着单品里。
   const render = await page.evaluate(() => {
     const slots = outfitSlots(state.data.fit, state.data.fitMidId);
-    const pieceSlots = [...document.querySelectorAll('.tryin .piece-slot')].map(n => n.textContent.trim());
+    const pieceSlots = [...document.querySelectorAll('.fitting-pieces [data-slot]')].map(node => node.dataset.slot);
     return {midSlot: slots.中层?.id || null, pieceSlots};
   });
   assert.equal(!!render.midSlot, !!expected.midId, '中层与穿着单品呈现不符');
@@ -96,18 +96,15 @@ try {
   assert.equal(persisted.midId, expected.midId, '刷新后 fitMidId 未保留，实际 ' + persisted.midId);
 
   // 负向保护：手动在搭配板改选单品后，fitMidId 不能指向不在 fit 里的 id。
-  const edited = await page.evaluate(() => {
-    const form = document.querySelector('#try-on');
-    const mid = form.querySelector('select[name="中层"]');
-    const top = form.querySelector('select[name="上装"]');
-    const options = [...mid.options].filter(o => o.value && o.value !== mid.value && o.value !== top.value);
-    let changed = false;
-    if (options.length) {mid.value = options[0].value; changed = true;}
-    return {changed, midValue: mid.value};
-  });
-  if (edited.changed) {
+  await page.locator('#try-on summary').click();
+  const mid = page.locator('#try-on select[name="中层"]');
+  const topValue = await page.locator('#try-on select[name="上装"]').inputValue();
+  const newMiddle = await mid.evaluate((select, top) =>
+    [...select.options].find(option => option.value && option.value !== select.value && option.value !== top)?.value, topValue);
+  if (newMiddle) {
+    await mid.selectOption(newMiddle);
     await page.locator('#try-on button[type="submit"]').click();
-    await page.waitForFunction(() => !!document.querySelector('#try-on'), {timeout: 8000});
+    assert.equal(await mid.inputValue(), newMiddle, '手动改选后未保留新的中层');
     const afterEdit = await page.evaluate(() => ({fit: state.data.fit.slice(), midId: state.data.fitMidId ?? null}));
     assert(afterEdit.midId === null || afterEdit.fit.includes(afterEdit.midId),
       '手动改选后 fitMidId 指向不在 fit 的 id: midId=' + afterEdit.midId + ' fit=[' + afterEdit.fit.join(',') + ']');

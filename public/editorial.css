@@ -205,3 +205,57 @@ input[type=file]::file-selector-button{background:white;border:1px solid var(--l
 /* The new product shots have tighter crops than the original collection. */
 .wardrobe .item-image .piece img[src*="assets/sunset/"]{padding:4%;object-fit:contain}
 
+
+/* Fitting room */
+.fitting-room{display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1fr);gap:clamp(40px,7vw,112px);max-width:1120px;margin:clamp(25px,4vw,54px) auto 0;align-items:start}
+.fitting-portrait,.fitting-workspace{min-width:0}
+.fitting-photo{display:flex;flex-direction:column;margin:0;background:var(--soft)}
+.fitting-photo img{display:block;width:100%;aspect-ratio:4/5;object-fit:contain}
+.fitting-photo figcaption{order:-1;display:flex;justify-content:space-between;align-items:center;gap:10px 18px;flex-wrap:wrap;padding:14px 18px;color:var(--ink);background:var(--cashmere);font-size:.84rem}
+.fitting-photo a{color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.fitting-photo-note{margin:9px 0 0}
+.fitting-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.fitting-heading h2{font-size:clamp(23px,2.25vw,32px);font-weight:500;letter-spacing:.04em}
+.fitting-heading .btn{padding-inline:0;min-height:38px}
+.fitting-pieces{display:flex;flex-wrap:wrap;gap:12px 18px;list-style:none;padding:0 0 20px;margin:0 0 23px;border-bottom:1px solid var(--line)}
+.fitting-pieces li{display:flex;align-items:center;gap:8px;flex:0 1 calc(33.333% - 12px);min-width:135px}
+.fitting-pieces .piece{width:49px;height:55px;flex:none;border:1px solid var(--soft)}
+.fitting-pieces img{width:100%;height:100%;object-fit:contain}
+.fitting-pieces small,.fitting-pieces li span{display:block}
+.fitting-pieces small{margin-bottom:3px;color:var(--sub);font-size:.72rem}
+.fitting-pieces li span{font-size:.8rem;line-height:1.4;overflow-wrap:anywhere}
+.fitting-form{margin:0 0 24px}
+.fitting-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+.fitting-selects .field{gap:6px;margin:0}
+.fitting-selects .field>span{font-size:.82rem;color:var(--sub)}
+.fitting-selects select{min-height:44px;width:100%;background-color:var(--paper);text-overflow:ellipsis}
+.fitting-details{margin:0;padding:0;background:none;border:0;border-top:1px solid var(--line);border-radius:0}
+.fitting-details summary{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 0;list-style:none;font-weight:500}
+.fitting-details summary::-webkit-details-marker{display:none}
+.fitting-details summary::after{content:"+";margin-left:auto;color:var(--accent);font-size:1.15rem;line-height:1}
+.fitting-details[open] summary::after{content:"−"}
+.fitting-details summary small{color:var(--sub);font-size:.75rem}
+.fitting-details .fitting-selects,.fitting-details form{padding-bottom:15px}
+.fitting-details form .btn{justify-self:start}
+.fitting-form .fitting-details{margin:13px 0 10px;border-top:0}
+.fitting-check{display:flex;gap:8px;align-items:baseline;font-size:.84rem}
+.fitting-photo-actions{display:flex;align-items:center;gap:0 14px;flex-wrap:wrap}
+.fitting-photo-actions .btn{min-height:32px;padding:0;border:0;font-size:inherit;text-decoration:underline;text-underline-offset:3px}
+.fitting-photo-actions a{display:inline-flex;align-items:center;min-height:32px}
+@media(max-width:800px){
+  .fitting-room{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
+  .fitting-pieces li{flex-basis:calc(50% - 9px)}
+}
+@media(max-width:600px){
+  .fitting-room{grid-template-columns:minmax(0,1fr);gap:28px}
+  .fitting-workspace{grid-row:1}
+  .fitting-pieces{margin-bottom:17px}
+  .fitting-form{margin-bottom:19px}
+  .fitting-selects select{font-size:16px}
+  .fitting-photo img{max-height:440px}
+}
+
+/* 参考图右侧单品：相似标与无同款说明 */
+.hero-art.solo{grid-template-columns:1fr!important}
+.hero-details>div .piece-sim{position:absolute;left:6px;bottom:6px;z-index:2;padding:3px 5px;border-radius:2px;background:#1b1a17d9;color:#fff;font:10px/1 Arial,"Microsoft YaHei",sans-serif;letter-spacing:.08em}
+@media (max-width:640px){.hero-details>div .piece-sim{left:4px;bottom:4px;font-size:9px;padding:2px 4px}}

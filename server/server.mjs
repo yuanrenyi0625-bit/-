@@ -40,8 +40,8 @@ const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-2.1-pro').trim();
 const OUTFIT_VISION_MODEL = (process.env.OUTFIT_VISION_MODEL || 'qwen3-vl-plus').trim();
 const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
-const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'street', 'retro', 'avant']);
-const STYLE_ALIASES = {playful: 'romantic', bold: 'avant'};
+const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'street', 'retro', 'americana']);
+const STYLE_ALIASES = {playful: 'romantic'};
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -74,7 +74,7 @@ category：只能是 上装、下装、外套、鞋履、配饰 之一
 color：中文颜色，12 字以内
 hex：与颜色最接近的十六进制色值，格式 #RRGGBB
 warmth：1=轻薄，2=适中，3=厚实，4=羽绒/防寒
-styles：风格标签数组，1-3 个，只能是 campus、formal、romantic、street、retro、avant 之一
+styles：风格标签数组，1-3 个，只能是 campus、formal、romantic、street、retro、americana 之一
 silhouette：只能是 修身、常规、宽松、廓形 之一
 length：只能是 短款、常规、长款 之一
 material：只能是 棉、牛仔、针织、西装面料、皮革、尼龙、雪纺、其他 之一
@@ -112,15 +112,15 @@ const OUTFIT_EXTRA_PROMPT = `你是服装档案整理助手。分析这张穿搭
 - 只有画面确实没有可辨认的鞋履、配饰时才返回 {"items":[]}。`;
 const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
-style：只能是 campus、formal、romantic、street、retro、avant 之一
+style：只能是 campus、formal、romantic、street、retro、americana 之一
 summary：50 字以内，说明配色、版型、材质和搭配要点`;
 const STYLE_CUSTOM_PROMPT = `你是穿搭风格策展助手。分析这张穿搭参考图，为用户生成一个可保存的新风格。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
-name：4-8 个汉字，像真实流行的风格名，例如“盐系清爽”“冷调机能”“轻法式”“美式复古”；不要直接使用“清爽学院/极简通勤/温柔知性/街头机能/复古文艺/前卫实验”，也不要写“风格一”。
+name：4-8 个汉字，像真实流行的风格名，例如“盐系清爽”“冷调机能”“轻法式”“美式复古”；不要直接使用“清爽学院/极简通勤/温柔知性/街头机能/复古文艺”，也不要写“风格一”。
 note：12 字以内，概括这套风格的第一印象。
 summary：60 字以内，说明配色、版型、材质和适合的场景。
 keywords：4-8 个具体关键词，必须能用来匹配衣物名称、颜色、材质或细节，例如“条纹、针织、奶油、百褶、乐福鞋”。
-baseStyle：最接近的预设风格，只能是 campus、formal、romantic、street、retro、avant；无法判断填 none。`;
+baseStyle：最接近的预设风格，只能是 campus、formal、romantic、street、retro、americana；无法判断填 none。`;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -1451,7 +1451,7 @@ async function handleApi(req, res, pathname) {
     const kind = body.kind === 'style' ? 'style' : body.kind === 'style-custom' ? 'style-custom' : (body.kind === 'outfit' ? 'outfit' : 'item');
     if (!ZHIPU_KEY) return mockVision(res, kind);
 
-    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v11:' : kind === 'style-custom' ? 'style-custom:v3:' : 'v2:') + sha256(body.image);
+    const cacheKey = kind + ':' + (kind === 'outfit' ? 'outfit:v12:' : kind === 'style-custom' ? 'style-custom:v4:' : 'v3:') + sha256(body.image);
     const cached = readVisionCache(cacheKey);
     if (cached) return sendJson(res, 200, {result: cached.result, source: 'cache', cached: true});
 

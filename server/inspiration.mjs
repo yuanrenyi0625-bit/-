@@ -2,6 +2,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {validLooks} from './styling.mjs';
 
 const memo=new Map();
+const styles=new Set(['campus','formal','romantic','street','retro','americana']);
 async function json(file,fallback){
   const url=new URL('../'+file,import.meta.url);
   try{
@@ -16,7 +17,8 @@ async function json(file,fallback){
 export async function gallery(){
   const [records,index,traits]=await Promise.all([json('public/assets/inspiration/catalog.json',[]),json('data/clip-index.json',{}),json('data/traits.json',{})]);
   const items=records.filter(r=>r.id && /^\/?assets\/inspiration\/[\w.-]+$/.test(r.src)).map(r=>({...r,traits:traits[r.id]||null}));
-  return {items,index,ready:items.length>0&&items.every(r=>index[r.id]?.vector?.length)};
+  const safeIndex=Object.fromEntries(Object.entries(index).map(([id,doc])=>[id,{...doc,scores:doc.scores&&Object.fromEntries(Object.entries(doc.scores).filter(([style])=>styles.has(style)))}]));
+  return {items,index:safeIndex,ready:items.length>0&&items.every(r=>index[r.id]?.vector?.length)};
 }
 const dot=(a,b)=>a&&b&&a.length===b.length?a.reduce((s,v,i)=>s+v*b[i],0):0;
 const words=x=>Array.isArray(x)?x.filter(v=>typeof v==='string'&&v.length):[];
@@ -70,7 +72,7 @@ export async function similar(body){
   }
   const pool=items.filter(r=>r!==ref&&(!vector||index[r.id]?.vector));
   const prompts=vector&&!ref?await json('data/clip-prompts.json',{}):{};
-  const logits=Object.entries(prompts).map(([style,v])=>[style,65*dot(vector,v)]);
+  const logits=Object.entries(prompts).filter(([style])=>styles.has(style)).map(([style,v])=>[style,65*dot(vector,v)]);
   const peak=Math.max(...logits.map(([,x])=>x));
   const total=logits.reduce((s,[,x])=>s+Math.exp(x-peak),0);
   const probability=Object.fromEntries(logits.map(([style,x])=>[style,Math.exp(x-peak)/total]));

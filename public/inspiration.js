@@ -89,10 +89,10 @@
     const terms=ref.layerNames.flatMap(n=>[n,...(n.match(/衬衫|马甲|开衫|夹克|大衣|高领|围巾|卫衣|背心|长靴|牛仔裤|格纹|针织帽/g)||[])]);
     const text=item.name+' '+item.details;
     if(!terms.some(t=>text.includes(t)))return 0;
-    const signature=(ref.title.match(/灰条纹开衫|燕麦长大衣|橄榄绿外套|酒红棒球夹克|宝蓝针织马甲|红格衬衫|巧克力棕毛衣|棕色格纹长裤|棕绿条纹开衫|蓝白条纹针织|白衬衫/g)||[]);
+    const signature=(ref.title.match(/灰条纹开衫|燕麦长大衣|橄榄绿外套|巧克力棕毛衣|棕色格纹长裤|棕绿条纹开衫|蓝白条纹针织|白衬衫/g)||[]);
     const close=signature.some(t=>({
-      灰条纹开衫:/灰.*条纹.*开衫/,燕麦长大衣:/燕麦.*大衣/,橄榄绿外套:/橄榄绿.*夹克/,酒红棒球夹克:/酒红.*棒球夹克/,
-      宝蓝针织马甲:/宝蓝.*马甲/,红格衬衫:/红.*格.*衬衫/,巧克力棕毛衣:/巧克力.*针织/,棕色格纹长裤:/棕.*格.*裤/,
+      灰条纹开衫:/灰.*条纹.*开衫/,燕麦长大衣:/燕麦.*大衣/,橄榄绿外套:/橄榄绿.*夹克/,
+      巧克力棕毛衣:/巧克力.*针织/,棕色格纹长裤:/棕.*格.*裤/,
       棕绿条纹开衫:/棕.*条纹.*开衫/,蓝白条纹针织:/蓝白.*条纹.*针织/,白衬衫:/白.*衬衫/
     })[t].test(text));
     const slots=slotColors(ref),slot=itemSlot(item,role);
@@ -140,9 +140,9 @@
       const tone=item.tone||family((item.color||'')+' '+(item.name||''));
       const want=slots[itemSlot(item,role)];
       const tags=(item.styles||item.tags||[]).join(' ');
-      // 街头/复古参考里，纯 romantic 单品（不沾 street/avant/retro）气质明显跑偏，扣一档。
+      // 街头/复古参考里，纯 romantic 单品（不沾 street/americana/retro）气质明显跑偏，扣一档。
       const moodMiss=guide.mood && tags && !tags.includes(guide.mood) &&
-        /romantic/.test(tags) && !/street|avant|retro/.test(tags) && role!=='shoe';
+        /romantic/.test(tags) && !/street|americana|retro/.test(tags) && role!=='shoe';
       if(want&&tone) return bonus+(tone===want?2.5:neutrals.includes(tone)?-1:-3)+(moodMiss?-4:0);
       if(accentFree&&accents.includes(tone)) return bonus-2+(moodMiss?-4:0);
       return bonus+(moodMiss?-4:0);
@@ -197,7 +197,8 @@
     return '<img src="'+safe(entry.src)+'" alt="'+safe(styleTitle(entry.style)+'搭配示例')+'" '+attribute+'>';
   };
   function credit(e){
-    if(e.region)return '<a class="ins-credit" href="'+safe(e.src)+'" target="_blank" rel="noopener">查看原图 '+String(e.sourceNumber).padStart(2,'0')+' ↗</a>';
+    if(e.region && e.sourceNumber>=6)return '<small class="ins-credit">'+safe(e.title)+'</small>';
+    if(e.region)return '<a class="ins-credit"  href="'+safe(e.src)+'" target="_blank" rel="noopener">查看原图 '+String(e.sourceNumber).padStart(2,'0')+' ↗</a>';
     const source=url(e.source);
     const txt=safe([e.synthetic?'合成图':'',e.author].filter(Boolean).join(' · ')||'查看来源');
     const license=url(e.licenseUrl);
@@ -212,7 +213,7 @@
   function card(e){
     const id=ident(e.id);
     return '<article class="ins-card">'+btn(img(e,'loading="lazy" decoding="async"')+
-      '<span>'+safe(e.styleName||styleTitle(e.style))+' <em>找同款搭配 →</em></span>','open',id,'ins-open')+
+      '<span>'+safe(e.styleName||styleTitle(e.style))+' <em>用衣橱搭配 →</em></span>','open',id,'ins-open')+
       votes(e)+credit(e)+'</article>';
   }
   function gallery(){
@@ -242,7 +243,7 @@
       '<div aria-live="polite">'+(searching?'<p>正在匹配衣橱与相似案例…</p>':lastError?'<p>'+safe(lastError)+'</p>'+btn('重新匹配','retry','','btn ghost'):
       (pieces.length?'<div class="ins-closet">'+pieces.map(i=>'<figure>'+piece(i)+'<figcaption>'+safe(i.name)+'</figcaption></figure>').join('')+'</div>'+
         '<p>'+safe(answer.choice.cue)+'</p>'+btn('试穿这套 →','fit','','btn')+
-        (e?btn('将此风格用于今日穿搭','activate',ident(e.id),'btn ghost'):''):
+        (e?btn('按这套的配色搭配今天','activate',ident(e.id),'btn ghost'):''):
         '<p>'+safe(answer?.gap||'当前没有合适的搭配，请检查衣橱或更换场合。')+'</p><a href="#closet">查看衣橱 →</a>'))+'</div>'+
       (related.length?'<h3>相似穿搭</h3><div class="ins-near">'+related.map(r=>btn(img(r),'open',ident(r.id)+' title="查看'+safe(styleTitle(r.style))+'"')).join('')+'</div>':'')+
       '</div></div>';
@@ -333,7 +334,11 @@
       startFit(answer.choice.ids.slice(),answer.choice.midId);return;
     }
     if(ins==='activate'){
-      changeCondition('style',chooseStyle(lookup.get(id)));
+      const entry=lookup.get(id);
+      if(!entry)return;
+      const style=chooseStyle(entry);
+      changeCondition('style',style,{id:entry.id,style,title:entry.title||entry.traits?.relation||styleTitle(style),
+        src:entry.src,region:entry.region,sourceNumber:entry.sourceNumber,layerNames:entry.layerNames,traits:entry.traits});
       location.hash='today';return;
     }
     if(['star','like','skip'].includes(ins)){
@@ -353,6 +358,11 @@
       if(panel){cancel();panel=null;tab='gallery';}
       if(active==='today'){
         const heading=main.querySelector('.controls h2');
+        const ref=activeInspiration();
+        if(heading && ref && !main.querySelector('.ins-current')){
+          heading.insertAdjacentHTML('afterend','<div class="ins-current"><span>参考搭配　'+safe(ref.title)+'</span><button type="button">取消参考</button></div>');
+          main.querySelector('.ins-current button').onclick=()=>changeCondition('style',state.data.style);
+        }
         if(heading&&!heading.querySelector('.ins-home')) heading.insertAdjacentHTML('beforeend','<a class="ins-home" href="#style">浏览灵感 →</a>');
       }
       return;
@@ -366,5 +376,5 @@
     paint();
     if(!loaded&&tab!=='settings') void obtainCatalog();
   }
-  global.Inspiration={mount,bonus};
+  global.Inspiration={mount,bonus,catalogAdjust};
 })(globalThis);

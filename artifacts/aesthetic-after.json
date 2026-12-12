@@ -1,0 +1,441 @@
+{
+  "def": {
+    "grid": {
+      "styles": [
+        "campus",
+        "formal",
+        "romantic",
+        "street",
+        "retro",
+        "americana"
+      ],
+      "temps": [
+        5,
+        12,
+        17,
+        22,
+        30
+      ],
+      "scenes": [
+        "日常上课",
+        "通勤上班",
+        "正式汇报",
+        "周末出游"
+      ]
+    },
+    "chroma": {
+      "avgMax": 18,
+      "garmentMax": 30,
+      "neutralMin": 0.5
+    },
+    "palette": {
+      "hueMax": 3,
+      "needNeutral": true
+    },
+    "material": {
+      "totalKindsMin": 2,
+      "goodKindsMin": 1,
+      "weakKindsMax": 1,
+      "patternMax": 1,
+      "noClash": true
+    },
+    "scene": {
+      "classFormMax": 3.6,
+      "commFormMin": 3,
+      "reportFloor": {
+        "上装": 3,
+        "外套": 4,
+        "鞋履": 4,
+        "下装": 3
+      },
+      "weekendFormMax": 3.3
+    },
+    "distinguish": {
+      "classWeekendMin": 0.76,
+      "commuteReportMin": 0.9,
+      "overallMin": 0.82
+    }
+  },
+  "summary": {
+    "scenarios": 120,
+    "firstCount": 120,
+    "top3Count": 354,
+    "avgChroma": 8.76,
+    "firstMaxChroma": 28.36,
+    "avgNeutralShare": 0.95,
+    "avgHueCount": 0.19,
+    "avgTotalKinds": 3.7,
+    "avgGoodMats": 2.12,
+    "avgWeakMats": 0.52,
+    "avgPatternCount": 0.21,
+    "avgFormality": 3.16
+  },
+  "violations": [],
+  "diffRate": 0.9,
+  "typeRates": {
+    "classWeekend": 0.8,
+    "commuteReport": 1
+  },
+  "diffPairs": [
+    {
+      "style": "campus",
+      "temp": 5,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 5,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 12,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 12,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 17,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 17,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 22,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 22,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 30,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "campus",
+      "temp": 30,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 5,
+      "scene": "上课/周末",
+      "differ": false
+    },
+    {
+      "style": "formal",
+      "temp": 5,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 12,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 12,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 17,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 17,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 22,
+      "scene": "上课/周末",
+      "differ": false
+    },
+    {
+      "style": "formal",
+      "temp": 22,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 30,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "formal",
+      "temp": 30,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 5,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 5,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 12,
+      "scene": "上课/周末",
+      "differ": false
+    },
+    {
+      "style": "romantic",
+      "temp": 12,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 17,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 17,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 22,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 22,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 30,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "romantic",
+      "temp": 30,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 5,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 5,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 12,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 12,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 17,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 17,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 22,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 22,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "street",
+      "temp": 30,
+      "scene": "上课/周末",
+      "differ": false
+    },
+    {
+      "style": "street",
+      "temp": 30,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 5,
+      "scene": "上课/周末",
+      "differ": false
+    },
+    {
+      "style": "retro",
+      "temp": 5,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 12,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 12,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 17,
+      "scene": "上课/周末",
+      "differ": false
+    },
+    {
+      "style": "retro",
+      "temp": 17,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 22,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 22,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 30,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "retro",
+      "temp": 30,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 5,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 5,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 12,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 12,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 17,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 17,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 22,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 22,
+      "scene": "通勤/汇报",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 30,
+      "scene": "上课/周末",
+      "differ": true
+    },
+    {
+      "style": "americana",
+      "temp": 30,
+      "scene": "通勤/汇报",
+      "differ": true
+    }
+  ]
+}

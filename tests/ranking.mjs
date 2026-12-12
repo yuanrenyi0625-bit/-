@@ -50,7 +50,7 @@ for(const feels of [-5,0,5,8,12,15,17,18,22,23,26,30,35]){
 const sparse=[seedItems.filter(i=>i.category!=='外套'),'campus','日常上课',{feels:0},'female'];
 assert.equal(buildCandidates(...sparse).length,0);
 assert.match(wardrobeGap(...sparse),/羽绒/);
-const blue=[{...byId.get('rugby'),name:'宽松条纹衬衫',color:'灰'},byId.get('wideDenim'),byId.get('canvas'),byId.get('washedCap'),{...byId.get('hoboBag'),id:'blackbag',name:'黑色包',color:'黑'}];
+const blue=[{...byId.get('stripeSky'),name:'宽松条纹衬衫',color:'灰'},byId.get('wideDenim'),byId.get('canvas'),byId.get('washedCap'),{...byId.get('moonBlack'),id:'blackbag',name:'黑色包',color:'黑'}];
 const [look]=buildCandidates(blue,'street','周末出游',{feels:22});
 assert(look.ids.includes('blackbag'));
 assert.match(look.cue,/牛仔/);

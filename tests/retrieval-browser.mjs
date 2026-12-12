@@ -32,7 +32,7 @@ try{
  const snap=async name=>page.locator('.ins-focus').screenshot({path:'public/assets/'+name+'.jpg',quality:88});
  await snap('test-upload');
  const report={ms,answer,labels,examples:[]};
- for(const style of ['campus','formal','romantic','street','retro','avant']){
+ for(const style of ['campus','formal','romantic','street','retro','americana']){
   const row=await page.evaluate(async style=>{
    const data=await (await fetch('/api/inspiration')).json();
    const ref=data.items.find(x=>x.style===style);

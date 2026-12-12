@@ -19,7 +19,7 @@ PROMPTS={
  'romantic': ['a soft romantic pastel outfit with a floral dress','a graceful feminine outfit with lace and a flowy skirt','a delicate feminine outfit with a soft pink knit and mary janes'],
  'street': ['a sporty urban streetwear outfit with oversized hoodie and sneakers','street style with baggy denim and a baseball cap','a technical streetwear outfit with cargo pants and a cropped bomber jacket'],
  'retro': ['a vintage outfit with earthy brown plaid tweed and corduroy','a retro seventies outfit with flared jeans and boots','a nostalgic vintage outfit with a knitted vest and a long skirt'],
- 'avant': ['an avant garde outfit with asymmetric sculptural silhouettes','an edgy experimental outfit with metallic textures','a bold deconstructed high fashion runway outfit with exaggerated shapes']
+ 'americana': ['an American vintage outfit with a varsity jacket and blue jeans','an Americana outfit with a graphic sweatshirt, denim and sneakers','a casual American retro outfit with a plaid shirt and faded denim']
 }
 def normalized(x):
     norm=np.linalg.norm(x,axis=-1,keepdims=True)

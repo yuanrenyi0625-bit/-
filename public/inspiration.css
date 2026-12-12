@@ -66,3 +66,6 @@
 .ins-slice{display:block;width:100%;height:auto;aspect-ratio:3/4;overflow:hidden;background:#fff}
 .ins-near .ins-slice{width:100%}
 .ins-focus .ins-slice{max-height:56vh}
+
+.ins-current{display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:13px;line-height:1.65;color:var(--sub);margin:0 0 14px}
+.ins-current button{background:none;color:var(--accent);border:0;border-bottom:1px solid currentColor;cursor:pointer;padding:0;flex:none;font:inherit}

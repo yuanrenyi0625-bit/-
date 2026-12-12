@@ -538,3 +538,40 @@ TRYON_DAILY_LIMIT=20
 CLIP 索引重建到 162 条向量（新增 10 件），traits 48 套全部 clip+palette+review。通过项：layers、styling、inspiration、avant-palette、catalog-fit、ranking（2808）、scenes（108 件衣橱，15/22/35 三档）、gallery-coverage（162 向量）、clip-ranking、temperature-sweep、clip（需 `CLIP_PYTHON`）、fit-flow、migration（旧版 107 件 → 当前 108 件，seedVersion=15）、white-set、feedback-browser、outfit-import、retrieval-browser。衣橱 98 → 108 件。
 
 新增素材全部是 AI 生成，`素材来源与授权核查.md` 第 8 节记了 12 个文件（1 张默认模特 + 10 张单品图 + 1 张试衣结果）；第二轮遗留的 27 件第三方商品图与 11 条直链的许可风险不变。
+
+## 14. 2026-12-13 封面错配 / 删 rugby / 审美量化
+
+接手时工作区里有未提交的改动：衣橱缩到 75 件、图库 24 套、`CURATED_SEED_VERSION = 17`、前卫（avant）与 bold 单品整体移除，内置风格只剩六个（清爽学院 / 日常通勤 / 温柔知性 / 美式街头 / 复古风 / 美式复古）。这些改动原样保留，本轮只在上面加东西。
+
+### 14.1 首页封面 ↔ 右侧单品
+`styleCovers` 的 `pieces` 从字符串数组改成 `{id, similar}` 对象，`lookbookCover()` 新支持两件事：近似单品在缩略图左下角压一个「相似」角标；封面里确实没有同款的单品不展示，改成在图注里写一句"衣橱暂无同款"。逐件对照过图片内容后改的映射：美式街头不再把粉黑竖条纹衫当成藏青白粗横条纹 rugby 衫（换成黑色高领打底 + 阔腿牛仔 + 帆布鞋，全部标相似）；复古风把黑色乐福换成深棕围巾（相似）并注明鞋无同款；温柔知性去掉条纹开衫，换白府绸衬衫（相似）+ 深棕围巾（相似），注明纯色棕毛衣无同款；美式复古只留深蓝阔腿牛仔（相似），注明上衣与鞋不在衣橱。清爽学院 / 日常通勤走 editorial 兜底图（浅蓝衬衫 + 深灰半裙 + 黑乐福），右侧就是这三件，本来就对得上。
+
+### 14.2 删掉粗横条纹 rugby 衫
+`public/assets/style/rugby.jpg` 打开确认是藏青（近黑）白粗横条纹、翻领带门襟的长袖橄榄球衫，不是细条纹衬衫，删除。清理点：种子行、`seedMeta` 的 silhouette/material/pattern、`seedPhotos`、campus 风格样例（改成 `shirtSkyFit`）、`styleCovers.street.pieces`、`retiredSeedIds`（老用户升级时直接过滤掉，且种子 `incoming` 里已没有它，不会被补回）、`data/clip-index.json`（106 → 105 条向量）、`tests/ranking.mjs` 的夹具（改用 `stripeSky`）。`tests/migration.mjs` 增加一段：往老数据里塞一个 id 为 `rugby` 的副本，断言升级后消失、且种子里不再有它。图片文件本身保留在磁盘上，只被冻结基线页 `public/before-compare.html` 引用，主程序不再引用。
+
+### 14.3 审美量化（新增 `tests/aesthetic.mjs`）
+6 风格 × 5 温档（5/12/17/22/30°C）× 4 场景（上课 / 通勤 / 汇报 / 周末）= 120 组，纯本地 `runInNewContext` 跑规则，不联网、不调模型。量化并断言：整身平均彩度 ≤ 18、单件最高 ≤ 30、首选中性色占比 ≥ 0.5；主色 ≤ 3 且必须有中性色压场；材质种数 ≥ 2、质感材质 ≥ 1、"其他"材质 ≤ 1；图案 ≤ 1，条纹/格纹撞印花直接判违规；上课平均正式度 ≤ 3.6、通勤 ≥ 3、汇报外套/鞋 ≥ 4 且下装 ≥ 3、周末 ≤ 3.3；前卫遗留单品（荧光/亮面/皮裤/撞色/红蓝/金属感，或 boldness ≥ 3 且拼接波点）不得进首选；同温下上课 vs 周末、通勤 vs 汇报的首选不能是同一套（整体 ≥ 82%、上课/周末 ≥ 76%、通勤/汇报 ≥ 90%）。
+
+按测试结果改的评分，不是改文案：新增 `QUALITY_MATERIALS` 与 `statementPiece()`，statement 单品 −5 且在有替代时直接从候选池剔除；图案单件 −1.2、整身第二件图案 −6.5、条纹撞印花 −2.5；两种质感材质 +1.5、两件"其他"材质 −1.5；上课压 f4 正装、周末压西装/乐福/高跟并奖励针织牛仔棉和休闲鞋；**通勤的目标正式度从 4 降到 3**（这是"通勤与汇报首选完全相同"的根因，两个场景原来是同一个目标值），汇报保持 4+；通勤不再只认西裤（阔腿裤/中长裙/针织裙也算），并对 f5 正装下装 −2.6，让正装西裤留给汇报；包的分只给汇报和出差，不再给通勤；上课目标 2、周末目标 1.4，两组才分得开。
+
+### 14.4 调参前后（120 组首选）
+| 指标 | 改前 | 改后 |
+|---|---|---|
+| 违规总数 | 30 | 0 |
+| 整身平均彩度（Lab C*） | 8.43 | 8.76 |
+| 首选中性色占比 | 0.94 | 0.95 |
+| 主色数均值 | 0.22 | 0.19 |
+| 图案件数均值 | 0.39 | 0.21 |
+| 质感材质种数均值 | 2.02 | 2.12 |
+| 场景得体匹配 | 15 组越界 | 0 |
+| 场景可区分 | 78.3% | 90.0%（通勤/汇报 30/30，上课/周末 24/30） |
+
+一句话总结（写进汇报用）：**现在这套推荐偏干净克制的日常通勤风——低饱和中性色打底、针织/棉/牛仔为主、全身图案最多一处；最容易被吐槽的是偏安全保守，个性和层次变化不足，暖天通勤与正式汇报容易撞同一套。**
+
+### 14.5 六风格双端验收
+`node tests/style-audit.mjs` 固定 12°C / 日常上课，桌面 1366×900 与手机 390×844@2x 各切六种风格：破图 0、横向溢出 0、文字溢出 0、拉伸变形 0、右侧单品区为空 0。截图在 `artifacts/shots/style-<风格>-1366.png` / `-390.png`，三套首推对照图 `artifacts/shots/style-review-1366.jpg` / `-390.jpg`，逐风格"普通人能不能穿"的判定写在 `artifacts/风格验收表.md`。
+
+### 14.6 测试与遗留
+通过项：catalog-fit、scenes（75 件）、layers、styling、inspiration、ranking（2808）、gallery-coverage（24 套）、clip-ranking、look-audit、americana-audit、avant-palette、aesthetic、temperature-sweep、clip（需 `CLIP_PYTHON`）；浏览器侧 fit-flow、migration（含 rugby 退役断言）、white-set、feedback-browser、outfit-import、retrieval-browser、cover-flow、everyday-browser、americana-browser、style-audit。
+
+遗留：① 22/30°C 通勤在美式街头 / 复古风 / 美式复古之间会撞同一套（白 POLO + 深灰中长半裙 + 乐福），是 75 件衣橱里"能进通勤"的组合太少；② 12°C 上课与通勤首选常落到帆布鞋，要更职场得补低跟短靴；③ 汇报的 f4 长袖上装只有白府绸一件，冷天汇报会退到 f3 打底；④ `tests/clip.mjs` 本地 CLIP 编码环境仍缺，与本轮无关。本轮没有调用任何付费接口，试衣额度保持 0/20。

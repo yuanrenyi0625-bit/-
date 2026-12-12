@@ -66,8 +66,10 @@ try {
       warmth: 3, styles: ['campus'], tags: ['campus'], silhouette: '宽松', length: '常规', material: '其他',
       pattern: '纯色', formality: 2, boldness: 2, details: '迁移测试上传', photo
     };
-    const payload = {...state.data, seedVersion: oldVersion, items: [...kept, userItem], fit: [], fitMidId: null};
-    return {payload, mutatedCount: payload.items.length, userItem};
+    // 已退役单品：老用户衣橱里可能还留着粗横条纹 rugby 衫，升级后必须被移除且不被补回。
+    const retiredItem = {...structuredClone(kept[0]), id: 'rugby', name: '藏青白条纹橄榄球衫', tags: ['campus'], styles: ['campus']};
+    const payload = {...state.data, seedVersion: oldVersion, items: [...kept, userItem, retiredItem], fit: [], fitMidId: null};
+    return {payload, mutatedCount: kept.length + 1, userItem};
   }, {p: plan, oldVersion: OLD_SEED_VERSION});
 
   // 写入 IndexedDB，再 reload 触发 init() 里的迁移逻辑。
@@ -107,7 +109,9 @@ try {
       renamedPresent: !!renamed,
       renamedName: renamed?.name ?? null,
       renamedColor: renamed?.color ?? null,
-      renamedOriginal: p.originals[p.renamedSeedId]
+      renamedOriginal: p.originals[p.renamedSeedId],
+      retiredPresent: byId.has('rugby'),
+      retiredInSeed: seedItems.some(i => i.id === 'rugby')
     };
   }, plan);
 
@@ -120,6 +124,9 @@ try {
   // 池内缺失的种子被补回；选在补齐池外的被删除种子仍不出现（用户删除未被当成新增）。
   assert(after.addedBack, '应被迁移补回的种子仍缺失: ' + plan.addedSeed);
   assert(after.deletedGone, '用户删除的种子又出现了: ' + plan.deletedSeed);
+  // 已退役单品：不在种子里，老数据里的副本升级后消失。
+  assert(!after.retiredInSeed, '种子里仍然存在已退役的 rugby 衬衫');
+  assert(!after.retiredPresent, '已退役的 rugby 衬衫在升级后仍在衣橱里');
 
   // 用户上传单品仍在，且字段未被覆盖。
   assert(after.userPresent, '用户上传单品丢失: user-migration-upload');
