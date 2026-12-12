@@ -32,7 +32,7 @@ const ZHIPU_KEY = (process.env.ZHIPU_API_KEY || '').trim();
 const RECOMMEND_MODEL = (process.env.RECOMMEND_MODEL || 'glm-4v-flash').trim();
 const DASHSCOPE_KEY = (process.env.DASHSCOPE_API_KEY || '').trim();
 const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com').trim().replace(/\/+$/, '');
-const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-3.0-pro').trim();
+const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-2.1-pro').trim();
 const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon')).trim();
 const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-2.1-pro').trim();
 const OUTFIT_VISION_MODEL = (process.env.OUTFIT_VISION_MODEL || 'qwen3-vl-plus').trim();
@@ -698,7 +698,8 @@ function pruneCache(cache, max) {
 
 function recommendationCacheKey(body) {
   return JSON.stringify({
-    v: 4,
+    // Short lists previously skipped valid model responses and cached rule text.
+    v: body.candidates.length < 3 ? 5 : 4,
     style: body.style || '',
     age: Number(body.age) || 22,
     gender: body.gender || '',
@@ -845,7 +846,7 @@ function ruleRecommendations(body) {
   });
 }
 
-function recommendationPrompt(body) {
+function recommendationPrompt(body, resultCount) {
   const itemMap = itemMapOf(body);
   const candidates = Array.isArray(body.candidates) ? body.candidates : [];
   const weather = body.weather || {};
@@ -856,7 +857,7 @@ function recommendationPrompt(body) {
   ].filter(Boolean).join('，');
   return [
     '你是穿搭推荐助手。只输出一个 JSON 对象，不要 markdown，不要解释。',
-    '从候选搭配中选 3 套最适合的，id 必须来自候选，不得编造衣物或 id。',
+    '从候选搭配中选 ' + resultCount + ' 套最适合的，每个 id 必须来自候选且互不重复，不得编造衣物或 id。',
     '优先考虑风格偏好、正式度/版型与场景是否匹配，再看颜色和厚薄；不要只按颜色选。',
     '用户年龄：' + (Number.isFinite(Number(body.age)) ? body.age + ' 岁' : '未提供') + '；整体审美面向 19-35 岁大学生和上班族，避免老气、过度成熟或像校服推销员。',
     '厚薄与温度是硬约束：体感 8°C 以下不要选短袖/无袖；5°C 以下内搭至少厚实，0°C 以下必须有羽绒/棉服/加厚外套。若候选里出现短袖配羽绒服，不要选。',
@@ -871,7 +872,7 @@ function recommendationPrompt(body) {
   ].filter(Boolean).join('\n');
 }
 
-function extractRecommendationResults(data, candidates) {
+function extractRecommendationResults(data, candidates, resultCount) {
   const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
   const text = Array.isArray(message.content)
     ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
@@ -888,14 +889,15 @@ function extractRecommendationResults(data, candidates) {
     if (!byId.has(id) || seen.has(id) || !title || !reason) continue;
     seen.add(id);
     results.push({id, title, reason});
-    if (results.length === 3) break;
+    if (results.length === resultCount) break;
   }
   return results;
 }
 
 async function recommendWithModel(body) {
   const candidates = Array.isArray(body.candidates) ? body.candidates : [];
-  const prompt = recommendationPrompt(body);
+  const resultCount = Math.min(3, candidates.length);
+  const prompt = recommendationPrompt(body, resultCount);
   const models = [...new Set([RECOMMEND_MODEL, 'qwen3.7-plus', 'glm-4v-flash'])];
   let lastError;
   for (const model of models) {
@@ -912,8 +914,8 @@ async function recommendWithModel(body) {
           messages: [{role: 'user', content: prompt}]
         }, [model], 15000, 2);
       }
-      const results = extractRecommendationResults(data, candidates);
-      if (results.length < 3) throw new Error('模型没有返回 3 个有效候选');
+      const results = extractRecommendationResults(data, candidates, resultCount);
+      if (results.length !== resultCount) throw new Error('模型没有返回 ' + resultCount + ' 个有效候选');
       return {results, source, model};
     } catch (error) {
       lastError = error;
@@ -1224,11 +1226,13 @@ function avatarPrompt(profile, hasPhoto, style) {
     '臀围 ' + (Number(p.hips) || 92) + 'cm'
   ].join('，');
   return (hasPhoto
-    ? '参考图是用户的正面全身照。保持参考图人物的脸型、发型、肤色、性别和大致体型比例，不要换人。'
-    : '不要生成真实名人或可识别身份的人脸，使用普通虚构人物。')
-    + '生成一张' + gender + '全身时尚人物插画，用于穿搭 App 的数字形象。人物比例参考：' + measurements + '。'
-    + '正面站立，自然 A-Pose，完整全身，手部完整，浅灰纯色背景，柔和棚拍光，不要文字、水印、logo。'
-    + '服装为简洁中性基础款，整体风格偏' + (style || '清爽学院') + '。';
+    ? '参考图是用户本人的正面全身照。这是“同一人物”的写实修图，不是重新画一个人：严格保持参考图人物的脸型、五官、发型、肤色、身高、肩宽、胸腰臀比例和腿身比，不要换脸、换人或改变身份。'
+      + '只把背景整理成干净的浅灰摄影棚，校正为自然站直、双臂自然下垂、双脚完整的全身构图，保留真实皮肤纹理和自然光影。'
+    : '生成一张真实摄影质感的全身人物参考照，人物是普通虚构模特，不代表用户本人；不要生成真实名人或可识别身份的人脸。')
+    + '人物设置：' + measurements + '。'
+    + '画面要求：写实摄影，真实布料与皮肤质感，5000K 柔和棚拍光，浅灰无缝背景，正面全身，手部完整，头身比自然。'
+    + '服装为简洁合身的浅灰或米白基础款，整体氛围偏' + (style || '清爽学院') + '。'
+    + '不要卡通、插画、动漫、3D 渲染、矢量图、塑料皮肤、过度磨皮；不要拉长腿、瘦身、改变头身比；不要文字、水印、logo。';
 }
 
 async function generateAvatarImage(body) {
@@ -1248,7 +1252,7 @@ async function generateAvatarImage(body) {
     if (!photo) throw Object.assign(new Error('形象参考图格式不支持'), {status: 400});
   }
   const style = String(body.style || '').trim().slice(0, 20);
-  const hash = sha256(JSON.stringify({model: AVATAR_MODEL, profile, photo: photo ? sha256(photo.buffer) : '', style}));
+  const hash = sha256(JSON.stringify({v: 2, model: AVATAR_MODEL, profile, photo: photo ? sha256(photo.buffer) : '', style}));
   const cached = readAvatarCache(hash);
   if (cached) return {image: cached.image, source: 'cache', cached: true};
   if (avatarInFlight.has(hash)) return avatarInFlight.get(hash);
@@ -1270,7 +1274,7 @@ async function generateAvatarImage(body) {
       body: JSON.stringify({
         model: AVATAR_MODEL,
         input: {messages: [{role: 'user', content}]},
-        parameters: {n: 1, size: '1024*1536', watermark: false, prompt_extend: false}
+        parameters: {n: 1, size: '1024*1536', watermark: false, prompt_extend: false, negative_prompt: '卡通、插画、动漫、3D渲染、矢量图、塑料皮肤、过度磨皮、换脸、换人、瘦身、拉长腿、多手、少手、变形、文字、水印、logo'}
       })
     }, 45000);
     const text = await response.text();
