@@ -1,0 +1,223 @@
+[
+  {
+    "id": "coat-wool-forest",
+    "name": "墨绿双排扣中长大衣",
+    "category": "外套",
+    "color": "墨绿",
+    "hex": "#2E4A38",
+    "warmth": 3,
+    "styles": [
+      "campus",
+      "retro",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "羊毛",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 2,
+    "details": "双排扣、翻驳领、及膝长度",
+    "photo": "assets/winter/coat-wool-forest.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "coat-puffer-sunrise",
+    "name": "明黄短款立领棉服",
+    "category": "外套",
+    "color": "明黄",
+    "hex": "#E8B62A",
+    "warmth": 3,
+    "styles": [
+      "street",
+      "campus"
+    ],
+    "silhouette": "宽松",
+    "length": "短款",
+    "material": "尼龙",
+    "pattern": "纯色",
+    "formality": 1,
+    "boldness": 5,
+    "details": "立领、抽绳下摆、亮面尼龙",
+    "photo": "assets/winter/coat-puffer-sunrise.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "coat-wool-lilac",
+    "name": "灰紫双面呢中长大衣",
+    "category": "外套",
+    "color": "灰紫",
+    "hex": "#8B85A8",
+    "warmth": 3,
+    "styles": [
+      "romantic",
+      "formal"
+    ],
+    "silhouette": "常规",
+    "length": "常规",
+    "material": "羊毛",
+    "pattern": "纯色",
+    "formality": 3,
+    "boldness": 2,
+    "details": "无扣开襟、落肩袖、及膝",
+    "photo": "assets/winter/coat-wool-lilac.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "coat-block-cobalt",
+    "name": "钴蓝撞色拼接长大衣",
+    "category": "外套",
+    "color": "钴蓝拼接",
+    "hex": "#2A45A0",
+    "warmth": 3,
+    "styles": [
+      "avant",
+      "street"
+    ],
+    "silhouette": "廓形",
+    "length": "长款",
+    "material": "混纺",
+    "pattern": "拼接",
+    "formality": 2,
+    "boldness": 5,
+    "details": "钴蓝与亮红大色块拼接、宽肩廓形",
+    "photo": "assets/winter/coat-block-cobalt.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "coat-wool-charcoal",
+    "name": "炭黑长款羊毛大衣",
+    "category": "外套",
+    "color": "炭黑",
+    "hex": "#2A2B2E",
+    "warmth": 4,
+    "styles": [
+      "formal",
+      "avant"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "羊毛",
+    "pattern": "纯色",
+    "formality": 4,
+    "boldness": 2,
+    "details": "双面呢、暗门襟、过膝长度",
+    "photo": "assets/winter/coat-wool-charcoal.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "coat-shell-redblock",
+    "name": "正红拼黑机能短外套",
+    "category": "外套",
+    "color": "红黑",
+    "hex": "#B21F2E",
+    "warmth": 2,
+    "styles": [
+      "street",
+      "avant"
+    ],
+    "silhouette": "常规",
+    "length": "短款",
+    "material": "尼龙",
+    "pattern": "拼接",
+    "formality": 1,
+    "boldness": 5,
+    "details": "正红与黑色大色块拼接、立领抽绳、防水机能面料",
+    "photo": "assets/winter/coat-shell-redblock.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第三轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "teeNeonLime",
+    "name": "荧光绿印花短袖T",
+    "category": "上装",
+    "color": "荧光绿",
+    "hex": "#B8E62A",
+    "warmth": 1,
+    "styles": [
+      "street",
+      "avant"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "棉",
+    "pattern": "印花",
+    "formality": 1,
+    "boldness": 5,
+    "details": "荧光绿底、黑色手写印花、落肩短袖",
+    "photo": "assets/winter/teeNeonLime.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "shirtPlaidShort",
+    "name": "红黑格纹短袖衬衫",
+    "category": "上装",
+    "color": "红黑格",
+    "hex": "#8E2430",
+    "warmth": 1,
+    "styles": [
+      "street",
+      "retro"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "梭织",
+    "pattern": "格纹",
+    "formality": 2,
+    "boldness": 4,
+    "details": "红黑大格、敞穿短袖、胸前口袋",
+    "photo": "assets/winter/shirtPlaidShort.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "knitColorblock",
+    "name": "红蓝撞色拼接针织衫",
+    "category": "上装",
+    "color": "红蓝",
+    "hex": "#C0262E",
+    "warmth": 2,
+    "styles": [
+      "avant",
+      "street"
+    ],
+    "silhouette": "宽松",
+    "length": "常规",
+    "material": "针织",
+    "pattern": "拼接",
+    "formality": 2,
+    "boldness": 5,
+    "details": "亮红与宝蓝大色块拼接、圆领宽松",
+    "photo": "assets/winter/knitColorblock.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  },
+  {
+    "id": "trouserVinylWine",
+    "name": "酒红亮面直筒皮裤",
+    "category": "下装",
+    "color": "酒红",
+    "hex": "#7A1B2B",
+    "warmth": 2,
+    "styles": [
+      "avant",
+      "street"
+    ],
+    "silhouette": "常规",
+    "length": "长款",
+    "material": "皮革",
+    "pattern": "纯色",
+    "formality": 2,
+    "boldness": 4,
+    "details": "亮面涂层、直筒九分、侧拉链",
+    "photo": "assets/winter/trouserVinylWine.jpg",
+    "source": "AI 生成",
+    "origin": "Seedream 5.5 文生图生成，用于「衣序」AI 穿搭库秋冬第二轮扩充单品的商品展示图。"
+  }
+]

@@ -10,7 +10,7 @@
 
 本机已装好 CPU 推理环境。迁移到新设备时，Python 3.11 或 3.12 下先运行 `python server/clip_setup.py` 安装本地模型与依赖，再执行 `python -B server/clip.py index` 和 `python -B server/traits.py`。预计算索引与标签保存在 data，原始模型和依赖位于未提交的 data/clip-runtime。离线双击 HTML 无法使用本地检索服务。
 
-测试命令包括 `node tests/catalog-fit.mjs`（参考图部位配色与 12/22°C 主推）、`node tests/temperature-sweep.mjs`（5–30°C 逐档对照）、`node tests/gallery-coverage.mjs`、`node tests/clip-ranking.mjs`、`node tests/clip.mjs`。Windows 浏览器集成测试需要本地 Chrome 及 TEMP/yixu-qa 下的 playwright-core，启动服务后依次运行 tests/fit-flow.mjs（图库试穿落库与中层保留）、tests/migration.mjs（旧版种子升级不覆盖用户修改）、tests/retrieval-browser.mjs、tests/feedback-browser.mjs、tests/outfit-import.mjs 和 tests/white-set.mjs。最后一项使用本机旧照片拆衣记录，其他机器不一定具备对应缓存。
+测试命令包括 `node tests/catalog-fit.mjs`（参考图部位配色、12/22°C 主推、街头暖温与正式汇报门槛）、`node tests/avant-palette.mjs`（前卫撞色通道与其余五风格不退化）、`node tests/temperature-sweep.mjs`（5–30°C 逐档对照）、`node tests/gallery-coverage.mjs`、`node tests/clip-ranking.mjs`、`node tests/clip.mjs`。真实试衣另有一条 `node tests/tryon-live.mjs`，会用默认 AI 模特走一次真实 `/api/tryon` 并消耗一次额度，跑之前先看 `/api/health` 的 `tryonUsedToday`。Windows 浏览器集成测试需要本地 Chrome 及 TEMP/yixu-qa 下的 playwright-core，启动服务后依次运行 tests/fit-flow.mjs（图库试穿落库与中层保留）、tests/migration.mjs（旧版种子升级不覆盖用户修改）、tests/retrieval-browser.mjs、tests/feedback-browser.mjs、tests/outfit-import.mjs 和 tests/white-set.mjs。最后一项使用本机旧照片拆衣记录，其他机器不一定具备对应缓存。
 
 本机 `python` 若指向没有 numpy 的解释器，用 `CLIP_PYTHON` 指定可用的解释器（本项目实测 `E:\miniconda\python.exe`），否则 `.env` 里留空即用 PATH 里的 python。
 
