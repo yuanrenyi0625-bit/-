@@ -35,7 +35,7 @@ const RECOMMEND_MODEL = (process.env.RECOMMEND_MODEL || 'glm-4v-flash').trim();
 const DASHSCOPE_KEY = (process.env.DASHSCOPE_API_KEY || '').trim();
 const DASHSCOPE_BASE = (process.env.DASHSCOPE_BASE_URL || 'https://dashscope.aliyuncs.com').trim().replace(/\/+$/, '');
 const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-2.1-pro').trim();
-const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon')).trim();
+const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (/^qwen-image-edit/.test(TRYON_MODEL) ? 'qwen-image-edit' : (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon'))).trim();
 const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-2.1-pro').trim();
 const OUTFIT_VISION_MODEL = (process.env.OUTFIT_VISION_MODEL || 'qwen3-vl-plus').trim();
 const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
@@ -1014,7 +1014,7 @@ async function probeTryonModel() {
   if (!DASHSCOPE_KEY) return {ready: false, reason: '未配置 DASHSCOPE_API_KEY'};
   // qwen 图像模型的空请求也可能创建任务并消耗额度，启动时不再探测；
   // 真正调用失败时会在 /api/tryon 和 health 里回退并记录原因。
-  if (TRYON_PROVIDER === 'qwen-image') return {ready: true, reason: ''};
+  if (TRYON_PROVIDER === 'qwen-image' || TRYON_PROVIDER === 'qwen-image-edit') return {ready: true, reason: ''};
   const endpoint = TRYON_PROVIDER === 'qwen-image'
     ? '/api/v1/services/aigc/image-generation/generation'
     : '/api/v1/services/aigc/image2image/image-synthesis';
@@ -1188,7 +1188,88 @@ async function startQwenTryonTask(task, images, boardMode = false, boardItems = 
   }
 }
 
+async function startQwenEditTryonTask(task, images, boardMode = false, boardItems = []) {
+  let created = false;
+  try {
+    // 千问图像编辑是同步接口，图片按数组顺序编号；输出比例跟随最后一张图，所以人物图放最后。
+    const inputs = await prepareQwenImageInputs(images, TRYON_MODEL);
+    const personInput = inputs[0];
+    const content = boardMode
+      ? [{image: inputs[1]}, {image: personInput}]
+      : [{image: inputs[1]}, {image: inputs[2]}, {image: personInput}];
+    const itemNotes = (Array.isArray(boardItems) ? boardItems : [])
+      .filter(item => item && item.category && item.name)
+      .map(item => item.category + '「' + String(item.name).slice(0, 28) + '」')
+      .join('；');
+    const prompt = boardMode
+      ? '图1是搭配板，图2是唯一人物底图。严格保留图2中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
+        + '搭配板按从左到右、从上到下依次是：上装、中层、外套、下装、鞋履、配饰；每一格是一件单品的平铺图，格内文字只是标签，空格代表没有。'
+        + (itemNotes ? '本次实际单品：' + itemNotes + '。' : '')
+        + '把搭配板中实际存在的衣物穿到图2人物身上：有中层时保留内搭领口、袖口，外套敞开露出中层。上装、中层、下装和外套保持原款式、颜色、图案、长度和松量；鞋履必须穿在脚上；配饰必须按实际类型佩戴（帽子戴在头上，包挎在肩上，项链戴在颈部，不要互换）。'
+        + '不要把帽子生成成包，也不要把没有出现在搭配板里的配饰添加上去。'
+        + '不要把人脸、身体或背景替换成搭配板里的内容，不要把分格线、边框、标签文字或拼贴布局带进结果。生成真实照片质感，全身构图，手部完整。'
+      : '图1是一件上装的平铺图，图2是一件下装的平铺图，图3是唯一人物底图。严格保留图3中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
+        + '让图3人物穿上图1的上装和图2的下装；服装的款式、颜色、图案、长度和松量要与图1、图2一致，褶皱和光影自然。'
+        + '保持图3的竖构图和全身比例，生成真实照片质感，手部完整。';
+    content.push({text: prompt});
+
+    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/multimodal-generation/generation', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + DASHSCOPE_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        model: TRYON_MODEL,
+        input: {messages: [{role: 'user', content}]},
+        parameters: {
+          n: 1,
+          size: '1024*1536',
+          watermark: false,
+          prompt_extend: false,
+          negative_prompt: '多手、少手、变形、改变人脸、文字、水印'
+        }
+      })
+    }, 120000);
+
+    const text = await response.text();
+    let data = {};
+    try { data = JSON.parse(text); } catch {}
+    if (!response.ok) {
+      throw Object.assign(new Error(data.message || ('试穿生成失败 HTTP ' + response.status)), {
+        status: response.status,
+        code: data.code
+      });
+    }
+    const imageUrl = tryonOutputImage(data.output || {});
+    if (!imageUrl) throw new Error('试穿接口没有返回图片');
+    created = true;
+    task.provider = 'qwen-image-edit';
+    task.image = await downloadTryonResult(imageUrl, task.hash);
+    task.status = 'SUCCEEDED';
+    task.finishedAt = Date.now();
+    tryonByHash.delete(task.hash);
+    await writeTryonCache(task.hash, task.image);
+    console.log('[tryon] succeeded (qwen-image-edit)', task.id, task.image, 'remaining=' + tryonQuotaRemaining());
+  } catch (error) {
+    if (!created) await refundTryonQuota();
+    if (!created && (error.status === 404 || /model not exist|not found/i.test(error.message))) {
+      tryonReady = false;
+      tryonFallbackReason = '百炼账号未开通 ' + TRYON_MODEL + '，已回退示例图';
+    }
+    if (!created && error.status === 403) {
+      tryonReady = false;
+      tryonFallbackReason = (error.code === 'AllocationQuota.FreeTierOnly' || /free quota|quota exhausted/i.test(String(error.message || '')))
+        ? '百炼免费图像额度已用完，请充值或关闭“仅用免费额度”'
+        : '百炼 API Key 无试衣模型权限，已回退示例图';
+    }
+    failTryonTask(task, friendlyTryonError(error));
+    console.error('[tryon] qwen-edit failed', error.code || '', error.message, error.cause && error.cause.message || '');
+  }
+}
+
 async function startTryonTask(task, images, boardMode = false, boardItems = []) {
+  if (TRYON_PROVIDER === 'qwen-image-edit') return startQwenEditTryonTask(task, images, boardMode, boardItems);
   if (TRYON_PROVIDER === 'qwen-image') return startQwenTryonTask(task, images, boardMode, boardItems);
   return startAitryonTask(task, images);
 }
@@ -1627,7 +1708,7 @@ async function handleApi(req, res, pathname) {
         .slice(0, 6)
         .map(item => ({category: item.category, name: String(item.name).slice(0, 30)}))
       : [];
-    if (boardMode && TRYON_PROVIDER !== 'qwen-image') {
+    if (boardMode && !['qwen-image', 'qwen-image-edit'].includes(TRYON_PROVIDER)) {
       return sendJson(res, 400, {error: '当前试衣服务不支持搭配板模式，请取消勾选后重试'});
     }
     if (!boardMode && (!body.person || !body.top || !body.bottom)) {
