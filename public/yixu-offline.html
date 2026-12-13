@@ -1759,7 +1759,7 @@ function lookbookCover(){
   const ref=activeInspiration(),style=styleById(state.data.style);
   const example=styleCovers[isAmericanaName(style?.name)?'americana':style?.baseStyle||style?.id];
   const cover=ref?.src?ref:example;
-  if(!cover)return '<div class="hero-art solo"><figure class="hero-image"><img src="'+assets.editorial+'" alt="浅蓝衬衫与深灰半裙的搭配示例"><figcaption>LOOKBOOK　/　灵感示例</figcaption></figure>'+
+  if(!cover)return '<div class="hero-art"><figure class="hero-image"><img src="'+assets.editorial+'" alt="浅蓝衬衫与深灰半裙的搭配示例"><figcaption>LOOKBOOK　/　灵感示例</figcaption></figure>'+
     '<div class="hero-details" aria-hidden="true">'+[['浅蓝衬衫',assets.blue],['深灰半裙',assets.skirt],['黑色乐福鞋',assets.loafer]].map(([name,src])=>'<div><img src="'+src+'" alt="'+name+'"></div>').join('')+'</div></div>';
   const fromExample=cover===example && !ref;
   let hints,note='';
