@@ -28,3 +28,7 @@ data/winter-input/
 # 上传测试残留图（无引用的临时件）
 public/assets/test-upload.jpg
 
+
+# 本地服务日志
+server.log
+server.err.log
