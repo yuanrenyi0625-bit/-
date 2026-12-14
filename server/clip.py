@@ -17,9 +17,8 @@ PROMPTS={
  'campus': ['a casual preppy college campus outfit with a polo shirt and white sneakers','a relaxed everyday outfit with a striped shirt and loose blue jeans','a college outfit with a cardigan, pleated skirt and loafers'],
  'formal': ['a minimalist office outfit with tailored trousers and a white shirt','a professional business outfit with a blazer and smart shoes','a smart neutral outfit for a formal presentation'],
  'romantic': ['a soft romantic pastel outfit with a floral dress','a graceful feminine outfit with lace and a flowy skirt','a delicate feminine outfit with a soft pink knit and mary janes'],
- 'street': ['a sporty urban streetwear outfit with oversized hoodie and sneakers','street style with baggy denim and a baseball cap','a technical streetwear outfit with cargo pants and a cropped bomber jacket'],
- 'retro': ['a vintage outfit with earthy brown plaid tweed and corduroy','a retro seventies outfit with flared jeans and boots','a nostalgic vintage outfit with a knitted vest and a long skirt'],
- 'americana': ['an American vintage outfit with a varsity jacket and blue jeans','an Americana outfit with a graphic sweatshirt, denim and sneakers','a casual American retro outfit with a plaid shirt and faded denim']
+ 'hiphop': ['a sporty urban streetwear outfit with oversized hoodie and sneakers','street style with baggy denim and a baseball cap','a hip hop outfit with graffiti-print baggy jeans and a varsity jacket'],
+ 'vintage': ['a vintage outfit with earthy brown plaid tweed and corduroy','a retro seventies outfit with flared jeans and boots','an American vintage outfit with washed denim, a plaid shirt and loafers']
 }
 def normalized(x):
     norm=np.linalg.norm(x,axis=-1,keepdims=True)
@@ -96,9 +95,10 @@ def write_json(path,obj):
 
 def discover():
     inputs={}
-    for directory in ('style','sunset','winter'):
+    for directory in ('style','sunset','winter','wardrobe-v18','wardrobe-v19'):
+        prefix = 'wardrobe' + directory.split('-v')[1] + '-' if directory.startswith('wardrobe-v') else ''
         for p in sorted((PUBLIC/'assets'/directory).glob('*')):
-            if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png'): inputs[p.stem]=p
+            if p.suffix.lower() in ('.jpg','.jpeg','.webp','.png'): inputs[prefix+p.stem]=p
     # Two legacy shoe images are embedded in the HTML rather than stored as files.
     html=(PUBLIC/'yixu-offline.html').read_text(encoding='utf8')
     assets=json.JSONDecoder().raw_decode(html.split('const assets = ',1)[1])[0]

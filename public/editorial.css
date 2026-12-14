@@ -203,7 +203,6 @@ input[type=file]::file-selector-button{background:white;border:1px solid var(--l
 
 
 /* The new product shots have tighter crops than the original collection. */
-.wardrobe .item-image .piece img[src*="assets/sunset/"]{padding:4%;object-fit:contain}
 
 
 /* Fitting room */
@@ -259,3 +258,8 @@ input[type=file]::file-selector-button{background:white;border:1px solid var(--l
 .hero-art.solo{grid-template-columns:1fr!important}
 .hero-details>div .piece-sim{position:absolute;left:6px;bottom:6px;z-index:2;padding:3px 5px;border-radius:2px;background:#1b1a17d9;color:#fff;font:10px/1 Arial,"Microsoft YaHei",sans-serif;letter-spacing:.08em}
 @media (max-width:640px){.hero-details>div .piece-sim{left:4px;bottom:4px;font-size:9px;padding:2px 4px}}
+.hero .open-edit{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr auto;align-items:center;gap:4px;background:#f5ede3;padding:4%;aspect-ratio:1.16}
+.open-edit img{width:100%;height:100%;min-height:0;object-fit:contain;mix-blend-mode:multiply}
+.open-edit img:first-child{grid-row:span 2}
+.open-edit figcaption{grid-column:1/-1;letter-spacing:.12em;font-size:.8rem}
+.open-empty{display:grid;justify-items:center;align-content:center;gap:22px;min-height:300px;padding:12%;text-align:center;background:#f4e9df}

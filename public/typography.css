@@ -1,16 +1,6 @@
-/* Yixu Song UI is a subset of Noto Serif SC. See assets/fonts/OFL-NotoSerifSC.txt. */
-@font-face {
-  font-family: "Yixu Song";
-  src: url("./assets/fonts/yixu-song-ui.woff2") format("woff2");
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  unicode-range: U+3000-303F, U+3400-9FFF, U+FF00-FFEF;
-}
-
 :root {
   --ui-sans: Arial, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
-  --ui-song: "Yixu Song", "Noto Serif SC", "Songti SC", "STSong", SimSun, "Times New Roman", serif;
+  --ui-song: "Noto Serif SC", "Songti SC", "STSong", SimSun, "Times New Roman", serif;
   font-family: var(--ui-sans);
 }
 

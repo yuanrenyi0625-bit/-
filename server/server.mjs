@@ -1,5 +1,6 @@
 import {gallery,similar} from './inspiration.mjs';
-import {stylingBrief, validLooks} from './styling.mjs';
+import {validLooks} from './styling.mjs';
+import {candidateWear, cleanWear, itemMapOf, normalizeBoardItems, normalizeRecommendationResults, qwenTryonPrompt, recommendationPrompt, tryonCacheKey} from './outfit-prompts.mjs';
 import http from 'node:http';
 import path from 'node:path';
 import os from 'node:os';
@@ -7,6 +8,11 @@ import {createHash, randomUUID} from 'node:crypto';
 import {readFile, stat, mkdir, writeFile, readdir, unlink} from 'node:fs/promises';
 import {existsSync, readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
+import dns from 'node:dns';
+
+// 校园网/热点常只广播 IPv6 路由却不通，undici 连 AAAA 地址会一直挂到 10s 连接超时才失败，
+// 表现就是“试穿图生成失败”。强制优先 IPv4，避开这条死路。
+dns.setDefaultResultOrder('ipv4first');
 
 const serverDir = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(serverDir, '..');
@@ -38,10 +44,16 @@ const TRYON_MODEL = (process.env.TRYON_MODEL || 'qwen-image-2.1-pro').trim();
 const TRYON_PROVIDER = (process.env.TRYON_PROVIDER || (/^qwen-image-edit/.test(TRYON_MODEL) ? 'qwen-image-edit' : (TRYON_MODEL.startsWith('qwen-image') ? 'qwen-image' : 'aitryon'))).trim();
 const AVATAR_MODEL = (process.env.AVATAR_MODEL || 'qwen-image-2.1-pro').trim();
 const OUTFIT_VISION_MODEL = (process.env.OUTFIT_VISION_MODEL || 'qwen3-vl-plus').trim();
-const TRYON_DAILY_LIMIT = Math.max(1, Math.min(200, Number(process.env.TRYON_DAILY_LIMIT) || 20));
+// 0 = 不限次数（本地自测用，注意每次都是真实计费调用）。
+const TRYON_DAILY_LIMIT = (() => {
+  const raw = String(process.env.TRYON_DAILY_LIMIT ?? '').trim();
+  const value = Number(raw);
+  if (!raw || !Number.isFinite(value)) return 20;
+  return Math.max(0, Math.min(200, Math.floor(value)));
+})();
 const CATEGORY_SET = new Set(['上装', '下装', '外套', '鞋履', '配饰']);
-const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'street', 'retro', 'americana']);
-const STYLE_ALIASES = {playful: 'romantic'};
+const STYLE_SET = new Set(['campus', 'formal', 'romantic', 'hiphop', 'vintage']);
+const STYLE_ALIASES = {playful: 'romantic', street: 'hiphop', retro: 'vintage', americana: 'vintage'};
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -74,7 +86,7 @@ category：只能是 上装、下装、外套、鞋履、配饰 之一
 color：中文颜色，12 字以内
 hex：与颜色最接近的十六进制色值，格式 #RRGGBB
 warmth：1=轻薄，2=适中，3=厚实，4=羽绒/防寒
-styles：风格标签数组，1-3 个，只能是 campus、formal、romantic、street、retro、americana 之一
+styles：风格标签数组，1-3 个，只能是 campus、formal、romantic、hiphop、vintage 之一
 silhouette：只能是 修身、常规、宽松、廓形 之一
 length：只能是 短款、常规、长款 之一
 material：只能是 棉、牛仔、针织、西装面料、皮革、尼龙、雪纺、其他 之一
@@ -112,15 +124,15 @@ const OUTFIT_EXTRA_PROMPT = `你是服装档案整理助手。分析这张穿搭
 - 只有画面确实没有可辨认的鞋履、配饰时才返回 {"items":[]}。`;
 const STYLE_PROMPT = `你是穿搭风格分析助手。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
-style：只能是 campus、formal、romantic、street、retro、americana 之一
+style：只能是 campus、formal、romantic、hiphop、vintage 之一
 summary：50 字以内，说明配色、版型、材质和搭配要点`;
 const STYLE_CUSTOM_PROMPT = `你是穿搭风格策展助手。分析这张穿搭参考图，为用户生成一个可保存的新风格。只输出一个 JSON 对象，不要 markdown，不要解释。
 字段要求：
-name：4-8 个汉字，像真实流行的风格名，例如“盐系清爽”“冷调机能”“轻法式”“美式复古”；不要直接使用“清爽学院/极简通勤/温柔知性/街头机能/复古文艺”，也不要写“风格一”。
+name：4-8 个汉字，像真实流行的风格名，例如“盐系清爽”“冷调机能”“轻法式”“美式古着”；不要直接使用“清爽学院/极简通勤/温柔知性/街头嘻哈/复古潮流”，也不要写“风格一”。
 note：12 字以内，概括这套风格的第一印象。
 summary：60 字以内，说明配色、版型、材质和适合的场景。
 keywords：4-8 个具体关键词，必须能用来匹配衣物名称、颜色、材质或细节，例如“条纹、针织、奶油、百褶、乐福鞋”。
-baseStyle：最接近的预设风格，只能是 campus、formal、romantic、street、retro、americana；无法判断填 none。`;
+baseStyle：最接近的预设风格，只能是 campus、formal、romantic、hiphop、vintage；无法判断填 none。`;
 
 function sleep(ms) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -134,6 +146,31 @@ async function fetchWithTimeout(url, options = {}, timeout = 30000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// 网络抖动时 fetch 会以 “fetch failed / Connect Timeout” 直接失败（undici 连接超时固定 10s），
+// 对上图的试衣请求没有任何重试，用户看到的就是“试穿图生成失败”。这里给公网请求补一层退避重试。
+function isNetworkError(error) {
+  if (!error) return false;
+  if (error.name === 'AbortError') return false;
+  const message = String(error.message || '');
+  const cause = String(error.cause && (error.cause.code || error.cause.message) || '');
+  return /fetch failed|connect timeout|other side closed|socket hang up|ECONNRESET|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ECONNREFUSED/i.test(message + ' ' + cause);
+}
+
+async function fetchRetry(url, options = {}, timeout = 30000, attempts = 3) {
+  let lastError;
+  for (let index = 0; index < attempts; index += 1) {
+    try {
+      return await fetchWithTimeout(url, options, timeout);
+    } catch (error) {
+      lastError = error;
+      if (index === attempts - 1 || !isNetworkError(error)) throw error;
+      console.warn('[net] retry ' + (index + 1) + '/' + (attempts - 1) + ' ' + url.replace(/\?.*$/, '') + ' → ' + (error.cause && error.cause.message || error.message));
+      await sleep(600 * (index + 1));
+    }
+  }
+  throw lastError;
 }
 
 function sha256(value) {
@@ -426,7 +463,7 @@ async function callZhipu(payload, models, timeout = 45000, maxAttempts = 2) {
 
 async function callDashscopeVision(prompt, image, maxTokens = 1000, timeout = 60000) {
   if (!DASHSCOPE_KEY) throw Object.assign(new Error('未配置百炼 Key'), {status: 503, provider: 'dashscope'});
-  const response = await fetchWithTimeout(DASHSCOPE_BASE + '/compatible-mode/v1/chat/completions', {
+  const response = await fetchRetry(DASHSCOPE_BASE + '/compatible-mode/v1/chat/completions', {
     method: 'POST',
     headers: {
       'Authorization': 'Bearer ' + DASHSCOPE_KEY,
@@ -701,7 +738,7 @@ function pruneCache(cache, max) {
 function recommendationCacheKey(body) {
   return JSON.stringify({
     // Short lists previously skipped valid model responses and cached rule text.
-    v: 7, model: RECOMMEND_MODEL,
+    v: 12, model: RECOMMEND_MODEL,
     style: body.style || '',
     age: Number(body.age) || 22,
     gender: 'female',
@@ -785,6 +822,7 @@ function todayKey() {
 function tryonQuotaRemaining() {
   const date = todayKey();
   if (tryonUsage.date !== date) tryonUsage = {date, count: 0};
+  if (!TRYON_DAILY_LIMIT) return Infinity;
   return Math.max(0, TRYON_DAILY_LIMIT - tryonUsage.count);
 }
 
@@ -803,34 +841,13 @@ async function refundTryonQuota() {
   }
 }
 
-function itemMapOf(body) {
-  return new Map((Array.isArray(body.items) ? body.items : []).map(item => [item.id, item]));
-}
-
-function describeCandidate(candidate, itemMap) {
-  const pieces = (candidate.ids || []).map(id => itemMap.get(id)).filter(Boolean);
-  return pieces.map(item => {
-    const traits = [
-      item.color,
-      item.material,
-      item.silhouette ? item.silhouette + '版型' : '',
-      item.length && item.length !== '常规' ? item.length : '',
-      item.pattern,
-      Number.isFinite(item.formality) ? '正式度' + item.formality : '',
-      Number.isFinite(item.boldness) ? '张扬度' + item.boldness : '',
-      item.details
-    ].filter(Boolean);
-    return (candidate.midId===item.id?'中层':item.category) + ':' + item.name + '（' + traits.join('，') + '，' + item.warmth + '级厚薄）';
-  }).join('；');
-}
-
 function ruleRecommendations(body) {
   const itemMap = itemMapOf(body);
   const candidates = Array.isArray(body.candidates) ? body.candidates : [];
   const titles = ['轻松出门', '利落一点', '换个感觉'];
   return candidates.slice(0, 3).map((candidate, index) => {
     const pieces = (candidate.ids || []).map(id => itemMap.get(id)).filter(Boolean);
-    const top = pieces.find(item => item.category === '上装');
+    const top = pieces.find(item => item.category === '上装' && item.id !== candidate.midId);
     const bottom = pieces.find(item => item.category === '下装');
     const shoes = pieces.find(item => item.category === '鞋履');
     const names = [top, bottom, shoes].filter(Boolean).map(item => item.name);
@@ -843,58 +860,19 @@ function ruleRecommendations(body) {
     return {
       id: candidate.id,
       title: titles[index] || ('搭配 ' + (index + 1)),
-      reason: String(candidate.cue || reason).slice(0, 90)
+      reason: String(candidate.cue || reason).slice(0, 90),
+      midId: candidate.midId ?? null,
+      wear: candidateWear(body, candidate, itemMap)
     };
   });
 }
 
-function recommendationPrompt(body, resultCount) {
-  const itemMap = itemMapOf(body);
-  const candidates = Array.isArray(body.candidates) ? body.candidates : [];
-  const weather = body.weather || {};
-  const weatherText = [
-    Number.isFinite(weather.feels) ? '体感 ' + weather.feels + '°C' : '',
-    Number.isFinite(weather.temp) ? '气温 ' + weather.temp + '°C' : '',
-    Number.isFinite(weather.min) && Number.isFinite(weather.max) ? '当日气温区间 ' + weather.min + ' 至 ' + weather.max + '°C' : '',
-    Number.isFinite(weather.rain) ? '降水概率 ' + weather.rain + '%' : ''
-  ].filter(Boolean).join('，');
-  return [
-    '你是穿搭推荐助手。只输出一个 JSON 对象，不要 markdown，不要解释。',
-    '从候选搭配中选 ' + resultCount + ' 套最适合的，每个 id 必须来自候选且互不重复，不得编造衣物或 id。',
-    stylingBrief(body),
-    '本服务专注于15至35岁女学生与女性上班族。用户年龄为' + body.age + '岁，尊重所选场景和个人风格，校园注意活动便利，通勤兼顾利落与步行舒适。',
-    '厚薄与温度是硬约束：体感 8°C 以下不要选短袖/无袖；5°C 以下内搭至少厚实，0°C 以下必须有羽绒/棉服/加厚外套。若候选里出现短袖配羽绒服，不要选。',
-    '天气：' + (weatherText || '未知'),
-    body.age < 18 ? '未成年学生优先实用、适龄的日常着装，避免高跟鞋。' : '',
-    '场景：' + (body.scene || '日常'),
-    '风格：' + (body.style || '当前风格'),
-    body.reference ? '参考风格说明：' + String(body.reference).slice(0, 120) : '',
-    '候选搭配：',
-    candidates.map(candidate => '- ' + candidate.id + '：' + describeCandidate(candidate, itemMap) + (candidate.cue ? '（规则提示：' + String(candidate.cue).slice(0,90) + '）' : '')).join('\n'),
-    '输出格式：{"results":[{"id":"候选里的id","title":"短标题","reason":"25至55字具体理由"}]}'
-  ].filter(Boolean).join('\n');
-}
-
-function extractRecommendationResults(data, candidates, resultCount) {
+function extractRecommendationResults(data, body, resultCount) {
   const message = data && data.choices && data.choices[0] && data.choices[0].message || {};
   const text = Array.isArray(message.content)
     ? message.content.map(part => typeof part === 'string' ? part : part && part.text || '').join('')
     : (message.content || message.reasoning_content || '');
-  const parsed = extractJson(text);
-  const raw = parsed && Array.isArray(parsed.results) ? parsed.results : [];
-  const byId = new Map(candidates.map(candidate => [candidate.id, candidate]));
-  const seen = new Set();
-  const results = [];
-  for (const item of raw) {
-    const id = String(item && item.id || '');
-    const title = String(item && item.title || '').trim().slice(0, 20);
-    const reason = String(item && item.reason || '').trim().slice(0, 90);
-    if (!byId.has(id) || seen.has(id) || !title || !reason) continue;
-    seen.add(id);
-    results.push({id, title, reason});
-    if (results.length === resultCount) break;
-  }
-  return results;
+  return normalizeRecommendationResults(extractJson(text), body, resultCount);
 }
 
 async function recommendWithModel(body) {
@@ -908,16 +886,16 @@ async function recommendWithModel(body) {
       let data;
       let source = 'zhipu';
       if (/^qwen/i.test(model)) {
-        data = await callDashscopeText(prompt, model, 900, 20000);
+        data = await callDashscopeText(prompt, model, 1300, 20000);
         source = 'dashscope';
       } else {
         data = await callZhipu({
           temperature: 0.2,
-          max_tokens: 900,
+          max_tokens: 1300,
           messages: [{role: 'user', content: prompt}]
         }, [model], 15000, 2);
       }
-      const results = extractRecommendationResults(data, candidates, resultCount);
+      const results = extractRecommendationResults(data, body, resultCount);
       if (results.length !== resultCount) throw new Error('模型没有返回 ' + resultCount + ' 个有效候选');
       return {results, source, model};
     } catch (error) {
@@ -931,6 +909,7 @@ async function recommendWithModel(body) {
 function friendlyTryonError(error) {
   const message = String(error && error.message || '');
   if (error && error.name === 'AbortError') return '试衣服务响应超时，请稍后重试';
+  if (isNetworkError(error)) return '连不上百炼服务器（本机网络波动），已自动重试仍失败，请再点一次';
   if (error && error.status === 401) return '百炼 Key 无效或与地域不匹配';
   if (error && error.status === 403 && (error.code === 'AllocationQuota.FreeTierOnly' || /free quota|quota exhausted/i.test(message))) {
     return '百炼免费图像额度已用完，请在控制台充值或关闭“仅用免费额度”';
@@ -992,7 +971,7 @@ async function prepareQwenImageInputs(images, model) {
 }
 
 async function downloadTryonResult(url, hash) {
-  const response = await fetchWithTimeout(url, {}, 45000);
+  const response = await fetchRetry(url, {}, 45000);
   if (!response.ok) throw new Error('下载试衣结果失败 HTTP ' + response.status);
   const contentType = String(response.headers.get('content-type') || 'image/jpeg').toLowerCase();
   const ext = contentType.includes('png') ? 'png' : (contentType.includes('webp') ? 'webp' : 'jpg');
@@ -1122,20 +1101,9 @@ async function startQwenTryonTask(task, images, boardMode = false, boardItems = 
   try {
     const imageInputs = await prepareQwenImageInputs(images, TRYON_MODEL);
     const content = imageInputs.map(image => ({image}));
-    const itemNotes = (Array.isArray(boardItems) ? boardItems : [])
-      .filter(item => item && item.category && item.name)
-      .map(item => item.category + '「' + String(item.name).slice(0, 28) + '」')
-      .join('；');
-    const prompt = boardMode
-      ? '图1是唯一人物底图，图2是搭配板。严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
-        + '搭配板按从左到右、从上到下依次是：上装、中层、外套、下装、鞋履、配饰；每一格是一件单品的平铺图，格内文字只是标签，空格代表没有。'
-        + (itemNotes ? '本次实际单品：' + itemNotes + '。' : '')
-        + '把搭配板中实际存在的衣物穿到图1人物身上：有中层时保留内搭领口、袖口，外套敞开露出中层。上装、中层、下装和外套保持原款式、颜色、图案、长度和松量；鞋履必须穿在脚上；配饰必须按实际类型佩戴（帽子戴在头上，包挎在肩上，项链戴在颈部，不要互换）。'
-        + '不要把帽子生成成包，也不要把没有出现在搭配板里的配饰添加上去。'
-        + '不要把人脸、身体或背景替换成搭配板里的内容，不要把分格线、边框、标签文字或拼贴布局带进结果。生成真实照片质感，全身构图，手部完整。'
-      : '以图1为唯一人物底图，严格保留图1中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。让图1人物穿上图2的上装和图3的下装；服装的款式、颜色、图案、长度和松量要与图2、图3一致，褶皱和光影自然。生成真实照片质感，全身构图，手部完整。';
+    const prompt = qwenTryonPrompt({edit: false, boardMode, boardItems, wear: task.wear});
     content.push({text: prompt});
-    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
+    const response = await fetchRetry(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + DASHSCOPE_KEY,
@@ -1150,7 +1118,7 @@ async function startQwenTryonTask(task, images, boardMode = false, boardItems = 
           size: '1024*1536',
           watermark: false,
           prompt_extend: false,
-          negative_prompt: '多手、少手、变形、改变人脸、文字、水印'
+          ...(TRYON_MODEL === 'qwen-image-2.1-turbo' ? {} : {negative_prompt: '多手、少手、变形、改变人脸、文字、水印'})
         }
       })
     }, 45000);
@@ -1197,23 +1165,10 @@ async function startQwenEditTryonTask(task, images, boardMode = false, boardItem
     const content = boardMode
       ? [{image: inputs[1]}, {image: personInput}]
       : [{image: inputs[1]}, {image: inputs[2]}, {image: personInput}];
-    const itemNotes = (Array.isArray(boardItems) ? boardItems : [])
-      .filter(item => item && item.category && item.name)
-      .map(item => item.category + '「' + String(item.name).slice(0, 28) + '」')
-      .join('；');
-    const prompt = boardMode
-      ? '图1是搭配板，图2是唯一人物底图。严格保留图2中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
-        + '搭配板按从左到右、从上到下依次是：上装、中层、外套、下装、鞋履、配饰；每一格是一件单品的平铺图，格内文字只是标签，空格代表没有。'
-        + (itemNotes ? '本次实际单品：' + itemNotes + '。' : '')
-        + '把搭配板中实际存在的衣物穿到图2人物身上：有中层时保留内搭领口、袖口，外套敞开露出中层。上装、中层、下装和外套保持原款式、颜色、图案、长度和松量；鞋履必须穿在脚上；配饰必须按实际类型佩戴（帽子戴在头上，包挎在肩上，项链戴在颈部，不要互换）。'
-        + '不要把帽子生成成包，也不要把没有出现在搭配板里的配饰添加上去。'
-        + '不要把人脸、身体或背景替换成搭配板里的内容，不要把分格线、边框、标签文字或拼贴布局带进结果。生成真实照片质感，全身构图，手部完整。'
-      : '图1是一件上装的平铺图，图2是一件下装的平铺图，图3是唯一人物底图。严格保留图3中人物的脸、发型、肤色、体型、姿势、手部和背景，不要换人。'
-        + '让图3人物穿上图1的上装和图2的下装；服装的款式、颜色、图案、长度和松量要与图1、图2一致，褶皱和光影自然。'
-        + '保持图3的竖构图和全身比例，生成真实照片质感，手部完整。';
+    const prompt = qwenTryonPrompt({edit: true, boardMode, boardItems, wear: task.wear});
     content.push({text: prompt});
 
-    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/multimodal-generation/generation', {
+    const response = await fetchRetry(DASHSCOPE_BASE + '/api/v1/services/aigc/multimodal-generation/generation', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + DASHSCOPE_KEY,
@@ -1287,7 +1242,7 @@ function tryonOutputImage(output) {
 }
 
 async function downloadAvatarResult(url, hash) {
-  const response = await fetchWithTimeout(url, {}, 45000);
+  const response = await fetchRetry(url, {}, 45000);
   if (!response.ok) throw new Error('下载形象图片失败 HTTP ' + response.status);
   const contentType = String(response.headers.get('content-type') || 'image/jpeg').toLowerCase();
   const ext = contentType.includes('png') ? 'png' : (contentType.includes('webp') ? 'webp' : 'jpg');
@@ -1348,7 +1303,7 @@ async function generateAvatarImage(body) {
       content.push({image: photoInput});
     }
     content.push({text: avatarPrompt(profile, Boolean(photo), style)});
-    const response = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
+    const response = await fetchRetry(DASHSCOPE_BASE + '/api/v1/services/aigc/image-generation/generation', {
       method: 'POST',
       headers: {
         'Authorization': 'Bearer ' + DASHSCOPE_KEY,
@@ -1370,7 +1325,7 @@ async function generateAvatarImage(body) {
 
     for (let i = 0; i < 30; i++) {
       await sleep(4000);
-      const resultResponse = await fetchWithTimeout(DASHSCOPE_BASE + '/api/v1/tasks/' + encodeURIComponent(taskId), {
+      const resultResponse = await fetchRetry(DASHSCOPE_BASE + '/api/v1/tasks/' + encodeURIComponent(taskId), {
         headers: {Authorization: 'Bearer ' + DASHSCOPE_KEY}
       }, 15000);
       const resultText = await resultResponse.text();
@@ -1407,7 +1362,7 @@ async function pollTryonTask(task) {
   task.lastPollAt = Date.now();
 
   try {
-    const response = await fetchWithTimeout(
+    const response = await fetchRetry(
       DASHSCOPE_BASE + '/api/v1/tasks/' + encodeURIComponent(task.dashscopeTaskId),
       {headers: {Authorization: 'Bearer ' + DASHSCOPE_KEY}},
       10000
@@ -1612,8 +1567,9 @@ async function handleApi(req, res, pathname) {
         }
         if (kind === 'style') {
           const summary = String(parsed.summary || '').trim().slice(0, 200);
-          if (!STYLE_SET.has(parsed.style) || !summary) throw new Error('风格结果不完整');
-          result = {style: parsed.style, summary};
+          const styleId = STYLE_ALIASES[parsed.style] || parsed.style;
+          if (!STYLE_SET.has(styleId) || !summary) throw new Error('风格结果不完整');
+          result = {style: styleId, summary};
         } else if (kind === 'style-custom') {
           const name = String(parsed.name || '').trim().slice(0, 12);
           const summary = String(parsed.summary || '').trim().slice(0, 200);
@@ -1625,7 +1581,8 @@ async function handleApi(req, res, pathname) {
           const keywordBank = ['衬衫','T恤','Polo','针织','开衫','马甲','卫衣','外套','风衣','大衣','羽绒','棉服','西装','夹克','牛仔','工装','半裙','百褶','直筒','阔腿','牛仔裤','运动鞋','帆布鞋','乐福鞋','玛丽珍','靴','条纹','格纹','蕾丝','真丝','灯芯绒','奶油','浅粉','深蓝','藏青','黑色','白色','灰色','驼色','棕色','卡其','银灰','酒红','低饱和'];
           if (!keywords.length) keywords.push(...keywordBank.filter(keyword => keywordText.includes(keyword)).slice(0, 8));
           if (!name || !summary) throw new Error('自定义风格结果不完整');
-          result = {name, note, summary, keywords, baseStyle: STYLE_SET.has(parsed.baseStyle) ? parsed.baseStyle : 'campus'};
+          const baseStyleId = STYLE_ALIASES[parsed.baseStyle] || parsed.baseStyle;
+          result = {name, note, summary, keywords, baseStyle: STYLE_SET.has(baseStyleId) ? baseStyleId : 'campus'};
         } else {
           result = normalizeItem(parsed);
           if (!result) throw new Error('单品结果不完整');
@@ -1702,12 +1659,8 @@ async function handleApi(req, res, pathname) {
   if (pathname === '/api/tryon' && req.method === 'POST') {
     const body = await readBody(req);
     const boardMode = Boolean(body.board);
-    const boardItems = boardMode && Array.isArray(body.boardItems)
-      ? body.boardItems
-        .filter(item => item && ['上装', '中层', '外套', '下装', '鞋履', '配饰'].includes(item.category) && item.name)
-        .slice(0, 6)
-        .map(item => ({category: item.category, name: String(item.name).slice(0, 30)}))
-      : [];
+    const boardItems = boardMode ? normalizeBoardItems(body.boardItems) : [];
+    const wear = cleanWear(body.wear);
     if (boardMode && !['qwen-image', 'qwen-image-edit'].includes(TRYON_PROVIDER)) {
       return sendJson(res, 400, {error: '当前试衣服务不支持搭配板模式，请取消勾选后重试'});
     }
@@ -1722,17 +1675,7 @@ async function handleApi(req, res, pathname) {
       return sendJson(res, 400, {error: '试衣图片需为 JPG/PNG，且单张不超过 5MB'});
     }
 
-    const hash = boardMode
-      ? sha256(Buffer.concat([
-        Buffer.from('model:' + TRYON_MODEL + ';board:1;items:' + JSON.stringify(boardItems) + ';'),
-        ...images.flatMap((image, index) => [Buffer.from('img' + index + ':'), image.buffer])
-      ]))
-      : sha256(Buffer.concat([
-        Buffer.from('model:' + TRYON_MODEL + ';'),
-        Buffer.from('person:'), images[0].buffer,
-        Buffer.from('top:'), images[1].buffer,
-        Buffer.from('bottom:'), images[2].buffer
-      ]));
+    const hash = tryonCacheKey({model: TRYON_MODEL, provider: TRYON_PROVIDER, boardMode, boardItems, wear, images});
     const cached = readTryonCache(hash);
     if (cached) {
       return sendJson(res, 200, {taskId: createCachedTryonTask(hash, cached.image), cached: true});
@@ -1764,6 +1707,7 @@ async function handleApi(req, res, pathname) {
     const task = {
       id: taskId,
       hash,
+      wear,
       status: 'RUNNING',
       createdAt: Date.now(),
       lastPollAt: 0,
@@ -1817,6 +1761,10 @@ async function serveFile(res, filePath, method) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const localHosts = new Set(['127.0.0.1:' + server.address().port, 'localhost:' + server.address().port]);
+  if (!localHosts.has(req.headers.host) || (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)) {
+    res.writeHead(403); res.end(); return;
+  }
   const method = req.method || 'GET';
   let pathname;
   try {
@@ -1876,17 +1824,15 @@ function lanAddresses() {
 
 await initStorage();
 
-server.listen(PORT, '0.0.0.0', () => {
+server.listen(PORT, '127.0.0.1', () => {
   console.log('衣序演示服务已启动');
   console.log('  本机:   http://127.0.0.1:' + PORT + '/');
-  console.log('  主机名: http://' + os.hostname() + '.local:' + PORT + '/');
-  for (const ip of lanAddresses()) console.log('  局域网: http://' + ip + ':' + PORT + '/');
   console.log('  静态目录: ' + publicDir);
   console.log('  接口: /api/health /api/vision /api/recommend /api/tryon');
   console.log('  AI 识别: ' + (ZHIPU_KEY ? '智谱 glm-4.6v-flash（繁忙自动降级 glm-4v-flash）' : 'Mock（未配置 ZHIPU_API_KEY）'));
   console.log('  AI 推荐: ' + ((DASHSCOPE_KEY || ZHIPU_KEY) ? RECOMMEND_MODEL + '（失败先回退 qwen3.7-plus，再回退规则）' : '规则推荐（未配置模型 Key）'));
   console.log('  AI 试衣: ' + (DASHSCOPE_KEY && tryonReady
-    ? TRYON_MODEL + '（每日上限 ' + TRYON_DAILY_LIMIT + ' 张，缓存复用）'
+    ? TRYON_MODEL + (TRYON_DAILY_LIMIT ? '（每日上限 ' + TRYON_DAILY_LIMIT + ' 张，缓存复用）' : '（不限次数，缓存复用）')
     : 'Mock（' + (tryonFallbackReason || '未配置 DASHSCOPE_API_KEY') + '）'));
   console.log('  缓存/结果目录: ' + cacheDir + ' / ' + resultDir);
   console.log('  按 Ctrl+C 停止');

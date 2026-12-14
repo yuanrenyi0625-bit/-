@@ -2,7 +2,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {validLooks} from './styling.mjs';
 
 const memo=new Map();
-const styles=new Set(['campus','formal','romantic','street','retro','americana']);
+const styles=new Set(['campus','formal','romantic','hiphop','vintage']);
 async function json(file,fallback){
   const url=new URL('../'+file,import.meta.url);
   try{
